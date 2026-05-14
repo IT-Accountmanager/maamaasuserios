@@ -1,5 +1,6 @@
 import 'package:maamaas/screens/Food&beverages/distancehelpermethod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import '../../Services/App_color_service/app_colours.dart';
 import '../../Services/Auth_service/guest_Authservice.dart';
 import '../../Models/food/restaurent_banner_model.dart';
 import 'package:flutter/material.dart';
@@ -9,40 +10,70 @@ import 'customised_menu.dart';
 class CateringsPage extends StatefulWidget {
   const CateringsPage({super.key});
   @override
+  // ignore: library_private_types_in_public_api
   _CateringsPageState createState() => _CateringsPageState();
 }
 
 class _CateringsPageState extends State<CateringsPage> {
   late Future<List<Restaurent_Banner>> _bannersFuture;
-
+  int selectedIndex = 0;
   @override
   void initState() {
     super.initState();
-    _bannersFuture = Authservice().fetchnearbyresturents();
+    _bannersFuture = Authservice.fetchnearbyresturents();
   }
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TabBar(
-            indicatorColor: const Color(0xFFFF7043),
-            tabs: const [
-              Tab(text: "Packages"),
-              Tab(text: "Custom Menu"),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Expanded(child: _buildButton("Packages", 0)),
+              const SizedBox(width: 10),
+              Expanded(child: _buildButton("Custom Menu", 1)),
             ],
           ),
+        ),
 
-          SizedBox(
-            height: MediaQuery.of(context).size.height * 0.55,
-            child: TabBarView(
-              children: [buildpackagedcards(), CustomisedMenu()],
-            ),
+        SizedBox(
+          height: MediaQuery.of(context).size.height * 0.50,
+          child: selectedIndex == 0 ? buildpackagedcards() : CustomisedMenu(),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildButton(String text, int index) {
+    final isSelected = selectedIndex == index;
+
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          selectedIndex = index;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.green : AppColors.primary,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? Colors.green : AppColors.primary,
           ),
-        ],
+        ),
+        alignment: Alignment.center,
+        child: Text(
+          text,
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+        ),
       ),
     );
   }
@@ -50,7 +81,6 @@ class _CateringsPageState extends State<CateringsPage> {
   Widget buildpackagedcards() {
     return Container(
       color: Colors.white,
-      // padding: const EdgeInsets.all(10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -64,14 +94,6 @@ class _CateringsPageState extends State<CateringsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10.0, vertical: 2),
-            child: Text(
-              "Top Caterers",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-          ),
-
           Expanded(
             child: FutureBuilder<List<Restaurent_Banner>>(
               future: _bannersFuture,
@@ -92,104 +114,165 @@ class _CateringsPageState extends State<CateringsPage> {
                   return const Center(child: Text("No catering vendors found"));
                 }
 
-                return ListView.builder(
-                  itemCount: banners.length,
-                  itemBuilder: (context, index) {
-                    final banner = banners[index];
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 10.0,
+                        vertical: 6,
+                      ),
+                      child: Text(
+                        "Top Caterers",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
 
-                    return GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => RestaurantDetailScreen(
-                              vendorId: banner.vendorId.toString(),
+                    ListView.builder(
+                      itemCount: banners.length,
+                      itemBuilder: (context, index) {
+                        final banner = banners[index];
+
+                        return GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => CateringVendorScreen(
+                                  vendorId: banner.vendorId,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 6,
+                            ),
+                            child: Card(
+                              color: Colors.white,
+                              elevation: 4,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Banner image
+                                  ClipRRect(
+                                    borderRadius: const BorderRadius.vertical(
+                                      top: Radius.circular(12),
+                                    ),
+                                    child: Image.network(
+                                      banner.companyBanner,
+                                      height: 120.h,
+                                      width: double.infinity,
+                                      fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) =>
+                                          const Icon(Icons.broken_image),
+                                    ),
+                                  ),
+
+                                  Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          banner.companyName.toUpperCase(),
+                                          style: const TextStyle(
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const SizedBox(height: 6),
+
+                                        // ── Chips row (address + city + distance) ──
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: [
+                                            _infoChip(
+                                              icon: Icons.location_on_outlined,
+                                              label: banner.addressLine,
+                                            ),
+                                            _infoChip(
+                                              icon:
+                                                  Icons.location_city_outlined,
+                                              label: banner.city,
+                                            ),
+                                            _infoChip(
+                                              icon: Icons.near_me_outlined,
+                                              label:
+                                                  Distancehelpermethod.formatDistance(
+                                                    banner.distance,
+                                                  ),
+                                              highlighted: true,
+                                            ),
+                                          ],
+                                        ),
+
+                                        const SizedBox(height: 6),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         );
                       },
-                      child: Container(
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        child: Card(
-                          color: Colors.white,
-                          elevation: 4,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              /// Image
-                              ClipRRect(
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(12),
-                                ),
-                                child: Image.network(
-                                  banner.companyBanner,
-                                  height: 120.h,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, __, ___) =>
-                                      const Icon(Icons.broken_image),
-                                ),
-                              ),
-
-                              Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      banner.companyName.toUpperCase(),
-                                      style: const TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          "${banner.addressLine}, ${banner.city}",
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            color: Colors.black87,
-                                          ),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-
-                                        Text(
-                                          Distancehelpermethod.formatDistance(
-                                            banner.distance,
-                                          ),
-                                          style: TextStyle(
-                                            fontSize: 12.sp,
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 10),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
+                    ),
+                  ],
                 );
               },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Small read-only info chip used in the caterer card.
+  Widget _infoChip({
+    required IconData icon,
+    required String label,
+    bool highlighted = false,
+  }) {
+    const accent = Color(0xFFFF7043);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        // ignore: deprecated_member_use
+        color: highlighted ? accent.withOpacity(0.10) : Colors.grey.shade100,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          // ignore: deprecated_member_use
+          color: highlighted ? accent.withOpacity(0.40) : Colors.grey.shade300,
+          width: 1,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            icon,
+            size: 11.sp,
+            color: highlighted ? accent : Colors.grey.shade600,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontWeight: highlighted ? FontWeight.w600 : FontWeight.w400,
+              color: highlighted ? accent : Colors.black87,
             ),
           ),
         ],

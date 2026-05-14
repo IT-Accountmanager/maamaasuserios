@@ -2,8 +2,16 @@ import 'package:maamaas/Services/scaffoldmessenger/messenger.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../Services/Auth_service/food_authservice.dart';
 import 'package:flutter/material.dart';
-import '../Invoices/food _pdf.dart';
+import '../Invoices/food_pdf.dart';
 import '../foodmainscreen.dart';
+
+class invoice {
+  static const Color _brandOrange = Color(0xFFFF6B35);
+  static const Color _accentGold = Color(0xFFF4A830);
+  static const Color _textPrimary = Color(0xFF1A1A2E);
+  static const Color _textMuted = Color(0xFF8E8E9A);
+  static const Color _divider = Color(0xFFEAE8E4);
+}
 
 // ignore: camel_case_types
 class food_Invoice extends StatefulWidget {
@@ -24,40 +32,6 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
 
   late Future<Map<String, dynamic>?> _orderFuture;
 
-  @override
-  // void initState() {
-  //   super.initState();
-  //   orderId = widget.orderId;
-  //
-  //   _fadeController = AnimationController(
-  //     vsync: this,
-  //     duration: const Duration(milliseconds: 600),
-  //   );
-  //   _slideController = AnimationController(
-  //     vsync: this,
-  //     duration: const Duration(milliseconds: 700),
-  //   );
-  //   _fadeAnimation = CurvedAnimation(
-  //     parent: _fadeController,
-  //     curve: Curves.easeOut,
-  //   );
-  //   _slideAnimation = Tween<Offset>(
-  //     begin: const Offset(0, 0.08),
-  //     end: Offset.zero,
-  //   ).animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
-  //
-  //   _fadeController.forward();
-  //   _slideController.forward();
-  //   //
-  //   // Future.delayed(const Duration(seconds: 15), () {
-  //   //   if (mounted) {
-  //   //     Navigator.pushReplacement(
-  //   //       context,
-  //   //       MaterialPageRoute(builder: (context) => MainScreenfood()),
-  //   //     );
-  //   //   }
-  //   // });
-  // }
   @override
   void initState() {
     super.initState();
@@ -88,14 +62,14 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
     _fadeController.forward();
     _slideController.forward();
 
-    // Future.delayed(const Duration(seconds: 15), () {
-    //   if (mounted) {
-    //     Navigator.pushReplacement(
-    //       context,
-    //       MaterialPageRoute(builder: (context) => MainScreenfood()),
-    //     );
-    //   }
-    // });
+    Future.delayed(const Duration(seconds: 10), () {
+      if (mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => MainScreenfood()),
+        );
+      }
+    });
   }
 
   @override
@@ -106,11 +80,6 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
   }
 
   // ── Brand colors ──────────────────────────────────────────────────────────
-  static const Color _brandOrange = Color(0xFFFF6B35);
-  static const Color _accentGold = Color(0xFFF4A830);
-  static const Color _textPrimary = Color(0xFF1A1A2E);
-  static const Color _textMuted = Color(0xFF8E8E9A);
-  static const Color _divider = Color(0xFFEAE8E4);
 
   @override
   Widget build(BuildContext context) {
@@ -239,7 +208,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: _brandOrange,
+                  color: invoice._brandOrange,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
@@ -258,19 +227,42 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
   // ── Order Meta Pill Row ────────────────────────────────────────────────────
   Widget _buildOrderMeta(Map<String, dynamic> data) {
     final dateTimeStr = data['orderDateAndTime'];
-    final dateTime = dateTimeStr != null
-        ? DateTime.tryParse(dateTimeStr)
-        : null;
+
+    DateTime? dateTime;
+
+    if (dateTimeStr != null) {
+      final parsed = DateTime.tryParse(dateTimeStr);
+
+      if (parsed != null) {
+        // Force treat backend time as UTC → convert to IST
+        dateTime = DateTime.utc(
+          parsed.year,
+          parsed.month,
+          parsed.day,
+          parsed.hour,
+          parsed.minute,
+          parsed.second,
+          parsed.millisecond,
+        ).toLocal();
+      }
+    }
+
     final orderId = data['orderId']?.toString() ?? 'N/A';
+
     final orderType =
         (data['orderType'] as String?)?.replaceAll('_', ' ') ?? 'N/A';
+
     final payment =
         (data['paymentMethod'] as String?)?.replaceAll('_', ' ') ?? 'N/A';
+
     final timeStr = dateTime != null
-        ? "${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}"
+        ? "${(dateTime.hour % 12 == 0 ? 12 : dateTime.hour % 12).toString().padLeft(2, '0')}:"
+        "${dateTime.minute.toString().padLeft(2, '0')} "
+        "${dateTime.hour >= 12 ? 'PM' : 'AM'}"
         : 'N/A';
+
     final dateStr = dateTime != null
-        ? "${dateTime.day}/${dateTime.month}/${dateTime.year}"
+        ? "${dateTime.day.toString().padLeft(2, '0')}/${dateTime.month.toString().padLeft(2, '0')}/${dateTime.year}"
         : 'N/A';
 
     return Column(
@@ -313,9 +305,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
             SizedBox(width: 8.w),
             _infoChip(Icons.access_time_rounded, timeStr),
             SizedBox(width: 8.w),
-            Expanded(
-              child: _infoChip(Icons.payment_rounded, payment, expand: true),
-            ),
+            _infoChip(Icons.payment_rounded, payment, expand: true),
           ],
         ),
         // Delivery info if applicable
@@ -337,8 +327,10 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
+        // ignore: deprecated_member_use
         color: Colors.white.withOpacity(0.25),
         borderRadius: BorderRadius.circular(20),
+        // ignore: deprecated_member_use
         border: Border.all(color: Colors.white.withOpacity(0.5)),
       ),
       child: Text(
@@ -369,12 +361,12 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13, color: _brandOrange),
+          Icon(icon, size: 13, color: invoice._brandOrange),
           SizedBox(width: 5.w),
           Text(
             label,
             style: const TextStyle(
-              color: _textPrimary,
+              color: invoice._textPrimary,
               fontSize: 12,
               fontWeight: FontWeight.w500,
             ),
@@ -406,13 +398,13 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
           SizedBox(width: 8.w),
           const Text(
             "Txn ID: ",
-            style: TextStyle(color: _textMuted, fontSize: 12),
+            style: TextStyle(color: invoice._textMuted, fontSize: 12),
           ),
           Expanded(
             child: Text(
               txnId,
               style: const TextStyle(
-                color: _textPrimary,
+                color: invoice._textPrimary,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -447,12 +439,12 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: _brandOrange.withOpacity(0.1),
+                  color: invoice._brandOrange.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: const Icon(
                   Icons.delivery_dining_rounded,
-                  color: _brandOrange,
+                  color: invoice._brandOrange,
                   size: 16,
                 ),
               ),
@@ -460,7 +452,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
               const Text(
                 "Delivery Details",
                 style: TextStyle(
-                  color: _textPrimary,
+                  color: invoice._textPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -491,13 +483,13 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 14, color: _textMuted),
+        Icon(icon, size: 14, color: invoice._textMuted),
         SizedBox(width: 6.w),
         Expanded(
           child: Text(
             value,
             style: const TextStyle(
-              color: _textPrimary,
+              color: invoice._textPrimary,
               fontSize: 12.5,
               fontWeight: FontWeight.w500,
             ),
@@ -536,54 +528,6 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Card header
-          // Padding(
-          //   padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 0),
-          //   child: Row(
-          //     children: [
-          //       Container(
-          //         padding: const EdgeInsets.all(7),
-          //         decoration: BoxDecoration(
-          //           color: _brandOrange.withOpacity(0.12),
-          //           borderRadius: BorderRadius.circular(9),
-          //         ),
-          //         child: const Icon(
-          //           Icons.restaurant_menu_rounded,
-          //           color: _brandOrange,
-          //           size: 17,
-          //         ),
-          //       ),
-          //       SizedBox(width: 10.w),
-          //       const Text(
-          //         "Ordered Items",
-          //         style: TextStyle(
-          //           color: _textPrimary,
-          //           fontSize: 15,
-          //           fontWeight: FontWeight.w700,
-          //         ),
-          //       ),
-          //       const Spacer(),
-          //       Container(
-          //         padding: const EdgeInsets.symmetric(
-          //           horizontal: 9,
-          //           vertical: 3,
-          //         ),
-          //         decoration: BoxDecoration(
-          //           color: const Color(0xFFF0F0F0),
-          //           borderRadius: BorderRadius.circular(20),
-          //         ),
-          //         child: Text(
-          //           "${items.length} item${items.length != 1 ? 's' : ''}",
-          //           style: const TextStyle(
-          //             color: _textMuted,
-          //             fontSize: 11,
-          //             fontWeight: FontWeight.w600,
-          //           ),
-          //         ),
-          //       ),
-          //     ],
-          //   ),
-          // ),
           if (isScheduled) ...[
             SizedBox(height: 10.h),
             Padding(
@@ -600,7 +544,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                     const Icon(
                       Icons.schedule_rounded,
                       size: 15,
-                      color: _accentGold,
+                      color: invoice._accentGold,
                     ),
                     SizedBox(width: 6.w),
                     Text(
@@ -693,7 +637,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                         child: Text(
                           "${index + 1}",
                           style: const TextStyle(
-                            color: _textMuted,
+                            color: invoice._textMuted,
                             fontSize: 11.5,
                             fontWeight: FontWeight.w500,
                           ),
@@ -701,11 +645,12 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                         ),
                       ),
                       Expanded(
-                        flex: 4,
                         child: Text(
                           item['dishName']?.toString() ?? 'N/A',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: _textPrimary,
+                            color: invoice._textPrimary,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w500,
                           ),
@@ -719,13 +664,13 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                             vertical: 2,
                           ),
                           decoration: BoxDecoration(
-                            color: _brandOrange.withOpacity(0.1),
+                            color: invoice._brandOrange.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(5),
                           ),
                           child: Text(
                             "${item['quantity'] ?? 0}",
                             style: const TextStyle(
-                              color: _brandOrange,
+                              color: invoice._brandOrange,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
@@ -738,7 +683,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                         child: Text(
                           "₹${(item['price'] as num?)?.toStringAsFixed(1) ?? '0.0'}",
                           style: const TextStyle(
-                            color: _textMuted,
+                            color: invoice._textMuted,
                             fontSize: 12,
                           ),
                           textAlign: TextAlign.right,
@@ -749,7 +694,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                         child: Text(
                           "₹${(item['totalPrice'] as num?)?.toStringAsFixed(1) ?? '0.0'}",
                           style: const TextStyle(
-                            color: _textPrimary,
+                            color: invoice._textPrimary,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
                           ),
@@ -765,7 +710,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                     thickness: 1,
                     indent: 16.w,
                     endIndent: 16.w,
-                    color: _divider,
+                    color: invoice._divider,
                   ),
               ],
             );
@@ -778,7 +723,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
   }
 
   static const TextStyle _tableHeaderStyle = TextStyle(
-    color: _textMuted,
+    color: invoice._textMuted,
     fontSize: 11,
     fontWeight: FontWeight.w600,
     letterSpacing: 0.3,
@@ -817,12 +762,12 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                 Container(
                   padding: const EdgeInsets.all(7),
                   decoration: BoxDecoration(
-                    color: _brandOrange.withOpacity(0.12),
+                    color: invoice._brandOrange.withOpacity(0.12),
                     borderRadius: BorderRadius.circular(9),
                   ),
                   child: const Icon(
                     Icons.summarize_rounded,
-                    color: _brandOrange,
+                    color: invoice._brandOrange,
                     size: 17,
                   ),
                 ),
@@ -830,7 +775,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
                 const Text(
                   "Order Summary",
                   style: TextStyle(
-                    color: _textPrimary,
+                    color: invoice._textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -915,12 +860,17 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
       padding: EdgeInsets.symmetric(vertical: 6.h),
       child: Row(
         children: [
-          Text(label, style: const TextStyle(color: _textMuted, fontSize: 13)),
+          Text(
+            label,
+            style: const TextStyle(color: invoice._textMuted, fontSize: 13),
+          ),
           const Spacer(),
           Text(
             value,
             style: TextStyle(
-              color: isDiscount ? const Color(0xFF2ECC71) : _textPrimary,
+              color: isDiscount
+                  ? const Color(0xFF2ECC71)
+                  : invoice._textPrimary,
               fontSize: 13.5,
               fontWeight: FontWeight.w600,
             ),
@@ -941,7 +891,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
           await FoodPdf().downloadInvoice(widget.orderId);
         },
         style: ElevatedButton.styleFrom(
-          backgroundColor: _brandOrange,
+          backgroundColor: invoice._brandOrange,
           foregroundColor: Colors.white,
           elevation: 0,
           shape: RoundedRectangleBorder(
@@ -967,22 +917,6 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
     );
   }
 
-  // Widget _buildAutoRedirectNote() {
-  //   return SafeArea(
-  //     child: Row(
-  //       mainAxisAlignment: MainAxisAlignment.center,
-  //       children: const [
-  //         Icon(Icons.info_outline_rounded, size: 13, color: _textMuted),
-  //         SizedBox(width: 4),
-  //         Text(
-  //           "Auto-redirecting to home in 15s",
-  //           style: TextStyle(color: _textMuted, fontSize: 11.5),
-  //         ),
-  //       ],
-  //     ),
-  //   );
-  // }
-
   // ── States ─────────────────────────────────────────────────────────────────
   Widget _buildLoader() {
     return Center(
@@ -994,13 +928,15 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
             height: 40,
             child: CircularProgressIndicator(
               strokeWidth: 3,
-              valueColor: const AlwaysStoppedAnimation<Color>(_brandOrange),
+              valueColor: const AlwaysStoppedAnimation<Color>(
+                invoice._brandOrange,
+              ),
             ),
           ),
           SizedBox(height: 16.h),
           const Text(
             "Fetching your invoice...",
-            style: TextStyle(color: _textMuted, fontSize: 14),
+            style: TextStyle(color: invoice._textMuted, fontSize: 14),
           ),
         ],
       ),
@@ -1030,7 +966,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
             const Text(
               "Couldn't load invoice",
               style: TextStyle(
-                color: _textPrimary,
+                color: invoice._textPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
@@ -1038,7 +974,7 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
             SizedBox(height: 6.h),
             Text(
               error,
-              style: const TextStyle(color: _textMuted, fontSize: 12.5),
+              style: const TextStyle(color: invoice._textMuted, fontSize: 12.5),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1052,11 +988,15 @@ class _InvoiceState extends State<food_Invoice> with TickerProviderStateMixin {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.receipt_outlined, color: _textMuted, size: 48),
+          const Icon(
+            Icons.receipt_outlined,
+            color: invoice._textMuted,
+            size: 48,
+          ),
           SizedBox(height: 12.h),
           const Text(
             "No invoice details found.",
-            style: TextStyle(color: _textMuted, fontSize: 14),
+            style: TextStyle(color: invoice._textMuted, fontSize: 14),
           ),
         ],
       ),

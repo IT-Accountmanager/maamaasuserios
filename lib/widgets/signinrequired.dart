@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:maamaas/Services/App_color_service/app_colours.dart';
 import '../Services/Auth_service/Subscription_authservice.dart';
 import '../screens/screens/login_page.dart';
 import '../screens/screens/signup_screen.dart';
@@ -53,12 +53,12 @@ class AuthRequiredWidget extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const LoginPage(),
+                        builder: (context) => const LoginScreen(),
                       ),
                     );
                   },
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF5E35B1), // your primaryColor
+                backgroundColor: AppColors.primary, // your primaryColor
                 foregroundColor: Colors.white,
                 elevation: 4,
                 shape: RoundedRectangleBorder(
@@ -92,14 +92,18 @@ class AuthRequiredWidget extends StatelessWidget {
                   },
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFF5E35B1),
-                side: const BorderSide(color: Color(0xFF5E35B1), width: 1.5),
+                side: const BorderSide(color: AppColors.primary, width: 1.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
               child: const Text(
                 "Sign Up",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
+                ),
               ),
             ),
           ),

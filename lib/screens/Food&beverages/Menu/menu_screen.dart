@@ -1,29 +1,28 @@
-import 'package:maamaas/Services/App_color_service/app_colours.dart';
 import 'package:maamaas/Services/Auth_service/guest_Authservice.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../Models/food/aboutus_model.dart';
 import '../../../Models/food/team_model.dart';
+import '../../../Services/App_color_service/app_colours.dart';
 import '../../../Services/Auth_service/food_authservice.dart';
 import '../../../widgets/widgets/food/favorite_button.dart';
 import '../../../Models/food/restaurent_banner_model.dart';
-import '../../../widgets/widgets/food/cart_button.dart';
-import '../../../Models/food/category_dish.dart';
-import '../../screens/cart_footer_button.dart';
+import 'Menuhelper.dart';
+import 'cart_button.dart';
+import 'cart_footer_button.dart';
 import '../../skeleton/menu_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../../Models/food/dish.dart';
 import '../../foodmainscreen.dart';
-import 'dart:convert';
 import 'dart:async';
-import '../Table.dart';
+import '../table/Table.dart';
 import 'Top_banner.dart';
 import 'colours.dart';
 import 'fullscreen.dart';
 
 class MenuResponse {
-  final List<CategoryDish> categories;
+  final List<Dish> categories;
   final List<Dish> dishes;
   final String? errorMessage;
   final bool hasError;
@@ -36,12 +35,17 @@ class MenuResponse {
   });
 }
 
-enum BannerContentType { none, about, gallery }
-
 class MenuScreen extends StatefulWidget {
   final int vendorId;
+  final String? initialCategoryName;
+  // final Restaurent_Banner? banner;
 
-  const MenuScreen({super.key, required this.vendorId});
+  const MenuScreen({
+    super.key,
+    required this.vendorId,
+    this.initialCategoryName,
+    // this.banner,
+  });
 
   @override
   State<MenuScreen> createState() => _MenuScreenState();
@@ -55,12 +59,14 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
   bool? isVeg;
   int selectedTabIndex = 0;
   int? selectedCategoryId;
-  List<CategoryDish> categories = [];
-  String orderType = "";
+  List<Dish> categories = [];
+  // String orderType = "";
+  String orderType = "DINE_IN";
   String searchQuery = "";
   Restaurent_Banner? _bannerItem;
   AboutUsModel? _aboutus;
   List<vendorteam> _team = [];
+  Map<int, int> favoriteMap = {};
 
   late Future<void> _screenFuture;
   late AnimationController _fadeController;
@@ -84,6 +90,7 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
 
     // Single future — FutureBuilder waits on this, no separate call
     _screenFuture = _initializeScreen();
+    // _bannerItem = widget.banner;
 
     _scrollController.addListener(() {
       final collapsed =
@@ -101,8 +108,26 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
       _loadMenu(),
       _loadaboutus(),
       _loadteam(),
+      _loadFavorites(),
     ]);
     if (mounted) _fadeController.forward();
+  }
+
+  Future<void> _loadFavorites() async {
+    try {
+      final favs = await food_Authservice.getFavoritesByUserId();
+
+      if (!mounted) return;
+
+      setState(() {
+        favoriteMap = {
+          for (var f in favs)
+            if (f.dishId != null && f.favId != null) f.dishId!: f.favId!,
+        };
+      });
+    } catch (e) {
+      debugPrint("Fav error: $e");
+    }
   }
 
   Future<void> _loadBannerData() async {
@@ -159,6 +184,17 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
     if (!mounted) return;
     setState(() {
       categories = menu.categories.where((c) => c.parentId == 0).toList();
+
+      // Auto-select the category passed from Restaurants screen
+      if (widget.initialCategoryName != null && categories.isNotEmpty) {
+        final match = categories.firstWhere(
+          (c) =>
+              c.dishName?.toLowerCase() ==
+              widget.initialCategoryName!.toLowerCase(),
+          orElse: () => categories.first,
+        );
+        selectedCategoryId = match.dishId;
+      }
     });
   }
 
@@ -175,13 +211,16 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        // backgroundColor: Colors.white,
+        backgroundColor: Colors.grey.shade50,
         body: Stack(
           children: [
             FutureBuilder<void>(
               future: _screenFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                if (snapshot.connectionState == ConnectionState.waiting ||
+                    categories.isEmpty ||
+                    _bannerItem == null) {
                   return const MenuSkeletonScreen();
                 }
                 if (snapshot.hasError) {
@@ -194,13 +233,14 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
               },
             ),
 
-            // Floating cart bar
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: const food_Cart_count(),
-            ),
+            // Floating cart bars
+            if (showMenuTab)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: const food_Cart_count(),
+              ),
           ],
         ),
       ),
@@ -256,6 +296,7 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
             backgroundColor: Menucolours.surface,
             elevation: 0,
             scrolledUnderElevation: 1,
+            // ignore: deprecated_member_use
             shadowColor: Colors.black.withOpacity(0.08),
             automaticallyImplyLeading: true,
             leading: IconButton(
@@ -285,7 +326,7 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
                 vendorId: widget.vendorId,
                 onToggle: (v) => setState(() => isVeg = v),
                 onSearch: (v) => setState(() => searchQuery = v),
-                onContentSelected: (type) {
+                onContentSelected: (BannerContentType type) {
                   setState(() {
                     selectedContent = selectedContent == type
                         ? BannerContentType.none
@@ -322,11 +363,12 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
                 isVeg: isVeg,
                 vendorId: widget.vendorId,
                 selectedVendorId: widget.vendorId,
-                favoriteButton: (dish) => FavoriteButton(dish: dish),
+                favoriteMap: favoriteMap,
                 cartButton: (dish) => CartButton(
                   dishId: dish.dishId,
-                  balanceQuantity: dish.balanceQuantity ?? 0,
+                  balanceQuantity: dish.balanceQuantity,
                 ),
+                // favoriteButton: favbutton(),
                 isOutOfStock: (dish) => dish.stock?.toLowerCase() != 'in stock',
                 selectedCategoryId: selectedCategoryId,
                 searchQuery: searchQuery,
@@ -443,6 +485,7 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
                               borderRadius: BorderRadius.circular(14.r),
                               boxShadow: [
                                 BoxShadow(
+                                  // ignore: deprecated_member_use
                                   color: Colors.black.withOpacity(0.08),
                                   blurRadius: 6,
                                   offset: Offset(0, 3),
@@ -723,7 +766,7 @@ class _StickyTabsDelegate extends SliverPersistentHeaderDelegate {
 
 // ── Sticky tabs content ───────────────────────────────────────────────────────
 class _StickyTabsContent extends StatelessWidget {
-  final List<CategoryDish> categories;
+  final List<Dish> categories;
   final bool showTableTab;
   final int vendorId;
   final int? selectedCategoryId;
@@ -764,7 +807,7 @@ class _StickyTabsContent extends StatelessWidget {
 
 // ── Category tab strip ────────────────────────────────────────────────────────
 class _CategoryTabStrip extends StatelessWidget {
-  final List<CategoryDish> categories;
+  final List<Dish> categories;
   final int? selectedCategoryId;
   final Function(int?) onCategorySelected;
 
@@ -957,7 +1000,7 @@ class SearchField extends StatelessWidget {
   final Function(String) onSearch;
   final Color fillColor;
 
-  const SearchField({required this.onSearch, required this.fillColor});
+  const SearchField({super.key, required this.onSearch, required this.fillColor});
 
   @override
   Widget build(BuildContext context) {
@@ -1004,7 +1047,7 @@ class VegToggle extends StatelessWidget {
   final Function(bool) onToggle;
   final bool compact;
 
-  const VegToggle({
+  const VegToggle({super.key,
     required this.isVeg,
     required this.onToggle,
     this.compact = false,
@@ -1063,26 +1106,28 @@ class VegToggle extends StatelessWidget {
 // ─────────────────────────────────────────────────────────────────────────────
 class MenuTabContent extends StatefulWidget {
   final bool? isVeg;
-  final Widget Function(CategoryDish dish) cartButton;
+  final Widget Function(Dish dish) cartButton;
   final bool Function(Dish) isOutOfStock;
   final int vendorId;
   final int selectedVendorId;
-  final favoriteButton;
+  // final favoriteButton;
   final int? selectedCategoryId;
   final String searchQuery;
   final bool showCartButton;
+  final Map<int, int> favoriteMap;
 
   const MenuTabContent({
     super.key,
     required this.isVeg,
     required this.cartButton,
     required this.isOutOfStock,
-    required this.favoriteButton,
+    // required this.favoriteButton,
     required this.selectedVendorId,
     required this.vendorId,
     this.selectedCategoryId,
     required this.searchQuery,
     required this.showCartButton,
+    required this.favoriteMap,
   });
 
   @override
@@ -1107,6 +1152,7 @@ class _MenuTabContentState extends State<MenuTabContent> {
           : 'No dishes available.',
       searchQuery: widget.searchQuery,
       showCartButton: widget.showCartButton,
+      favoriteMap: widget.favoriteMap,
     );
   }
 }
@@ -1121,6 +1167,7 @@ class DishGridTab extends StatefulWidget {
   final String emptyMessage;
   final String searchQuery;
   final bool showCartButton;
+  final Map<int, int> favoriteMap;
 
   const DishGridTab({
     super.key,
@@ -1130,9 +1177,11 @@ class DishGridTab extends StatefulWidget {
     required this.emptyMessage,
     required this.searchQuery,
     required this.showCartButton,
+    required this.favoriteMap,
   });
 
   @override
+  // ignore: library_private_types_in_public_api
   _DishGridTabState createState() => _DishGridTabState();
 }
 
@@ -1171,9 +1220,15 @@ class _DishGridTabState extends State<DishGridTab> {
       return;
     }
 
+
     final dishes = (widget.parentId != null && widget.parentId! > 0)
         ? menu.dishes.where((d) => d.parentId == widget.parentId).toList()
         : menu.dishes;
+    for (var dish in dishes) {
+      if (dish.dishImage != null && dish.dishImage!.isNotEmpty) {
+        precacheImage(NetworkImage(dish.dishImage!), context);
+      }
+    }
 
     setState(() {
       _allDishes = dishes;
@@ -1183,7 +1238,9 @@ class _DishGridTabState extends State<DishGridTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) return const MenuSkeletonScreen();
+    if (_isLoading || _allDishes.isEmpty) {
+      return const MenuSkeletonScreen();
+    }
     if (_errorMessage != null) return _buildError();
 
     final filtered = _allDishes.where((dish) {
@@ -1235,6 +1292,7 @@ class _DishGridTabState extends State<DishGridTab> {
           final isOut =
               dish.balanceQuantity <= 0 ||
               dish.stock?.toLowerCase() != 'in_stock';
+          final isFav = widget.favoriteMap.containsKey(dish.dishId);
           return _AnimatedProductCard(
             index: i,
             child: ProductCard(
@@ -1244,7 +1302,22 @@ class _DishGridTabState extends State<DishGridTab> {
               price: '₹${dish.price}',
               effectivePrice: '₹${dish.effectivePrice}',
               description: dish.description ?? '',
-              favoriteButton: FavoriteButton(dish: dish),
+              favoriteButton: FavoriteButton(
+                dish: dish,
+                isInitiallyLiked: isFav,
+                favId: widget.favoriteMap[dish.dishId],
+                onChanged: (dishId, isLiked, favId) {
+                  setState(() {
+                    if (isLiked) {
+                      if (favId != null) {
+                        widget.favoriteMap[dishId] = favId;
+                      }
+                    } else {
+                      widget.favoriteMap.remove(dishId);
+                    }
+                  });
+                },
+              ),
               cartButton: CartButton(
                 dishId: dish.dishId,
                 balanceQuantity: dish.balanceQuantity,
@@ -1427,8 +1500,7 @@ class _AnimatedProductCardState extends State<_AnimatedProductCard>
     final curved = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
     _scale = Tween<double>(begin: 0.94, end: 1.0).animate(curved);
     _fade = Tween<double>(begin: 0.0, end: 1.0).animate(curved);
-
-    Future.delayed(Duration(milliseconds: 40 * (widget.index % 8)), () {
+    Future.delayed(Duration(milliseconds: 80 * (widget.index % 6)), () {
       if (mounted) _ctrl.forward();
     });
   }
@@ -1523,30 +1595,30 @@ class ProductCard extends StatelessWidget {
                 ),
 
                 // Discount badge
-                // if (discount > 0)
-                //   Positioned(
-                //     top: 8,
-                //     left: 8,
-                //     child: Container(
-                //       padding: EdgeInsets.symmetric(
-                //         horizontal: 7.w,
-                //         vertical: 3.h,
-                //       ),
-                //       decoration: BoxDecoration(
-                //         color: _DS.accent,
-                //         borderRadius: _DS.r8,
-                //       ),
-                //       child: Text(
-                //         '-${discount.toStringAsFixed(0)}%',
-                //         style: TextStyle(
-                //           fontSize: 9.sp,
-                //           color: Colors.white,
-                //           fontWeight: FontWeight.w800,
-                //           letterSpacing: 0.2,
-                //         ),
-                //       ),
-                //     ),
-                //   ),
+                if (discount > 0)
+                  Positioned(
+                    top: 8,
+                    left: 8,
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 7.w,
+                        vertical: 3.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Menucolours.accent,
+                        borderRadius: Menucolours.r8,
+                      ),
+                      child: Text(
+                        '${discount.toStringAsFixed(0)}%',
+                        style: TextStyle(
+                          fontSize: 9.sp,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                  ),
 
                 // Favourite button
                 Positioned(
@@ -1568,35 +1640,6 @@ class ProductCard extends StatelessWidget {
                     child: Center(child: favoriteButton),
                   ),
                 ),
-
-                // Info button
-                // Positioned(
-                //   bottom: 8,
-                //   right: 8,
-                //   child: GestureDetector(
-                //     onTap: () =>
-                //         showDishBottomSheet(context, dish, showCartButton),
-                //     child: Container(
-                //       width: 26.r,
-                //       height: 26.r,
-                //       decoration: BoxDecoration(
-                //         color: Colors.white.withOpacity(0.92),
-                //         shape: BoxShape.circle,
-                //         boxShadow: [
-                //           BoxShadow(
-                //             color: Colors.black.withOpacity(0.1),
-                //             blurRadius: 4,
-                //           ),
-                //         ],
-                //       ),
-                //       child: Icon(
-                //         Icons.info_outline_rounded,
-                //         size: 14.sp,
-                //         color: Menucolours.textS,
-                //       ),
-                //     ),
-                //   ),
-                // ),
 
                 // Out-of-stock overlay
                 if (isOutOfStock)
@@ -1809,53 +1852,4 @@ void showDishBottomSheet(BuildContext context, Dish dish, bool showCartButton) {
       );
     },
   );
-}
-
-// ── Restaurant banner header (public, used externally) ────────────────────────
-class RestaurantBannerHeader extends StatelessWidget {
-  final String? bannerImage;
-  final String title;
-  final String subtitle;
-
-  const RestaurantBannerHeader({
-    super.key,
-    required this.bannerImage,
-    required this.title,
-    required this.subtitle,
-  });
-
-  ImageProvider _getImage(String img) {
-    if (img.startsWith('http')) return NetworkImage(img);
-    return MemoryImage(base64Decode(img));
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        bannerImage != null && bannerImage!.isNotEmpty
-            ? Image(image: _getImage(bannerImage!), fit: BoxFit.cover)
-            : Container(
-                color: Menucolours.surfaceAlt,
-                child: Center(
-                  child: Icon(
-                    Icons.storefront_rounded,
-                    size: 48.sp,
-                    color: Menucolours.textM,
-                  ),
-                ),
-              ),
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [Colors.black.withOpacity(0.7), Colors.transparent],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 }

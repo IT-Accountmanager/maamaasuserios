@@ -5,23 +5,23 @@ import 'package:shimmer/shimmer.dart';
 import '../../Models/food/cart_model.dart';
 import '../../Models/subscrptions/wallet_model.dart';
 import '../../Services/Auth_service/Subscription_authservice.dart';
-import '../../Services/Auth_service/food_authservice.dart';
 import '../../Services/paymentservice/razorpayservice.dart';
 
 // ignore: camel_case_types
 class cartwallet extends StatefulWidget {
-  final Wallet? wallet; // add this
-  final void Function(String paymentMethod, Set<String> subWallets)
-  onSelectionChanged;
+  final Wallet? wallet;
+  final CartModel? cartData;
+  final void Function(String, Set<String>) onSelectionChanged;
 
   const cartwallet({
     super.key,
     required this.onSelectionChanged,
-    this.wallet, // add this
+    this.wallet,
+    this.cartData,
   });
 
   @override
-  State<cartwallet> createState() => _cartwalletState();
+  State<cartwallet> createState() => _cartwalletState(); // ✅ ADD THIS
 }
 
 // ignore: camel_case_types
@@ -35,13 +35,18 @@ class _cartwalletState extends State<cartwallet> {
   late ScrollController _scrollController;
   Set<String> selectedSubWallets = {};
 
+  bool _isPaymentProcessing = false;
+  String _loadingText = "Processing...";
+  Wallet? _wallet;
+
   @override
   void initState() {
     super.initState();
-
     _scrollController = ScrollController();
-    _amountController = TextEditingController(); // ✅ FIX
-    _loadCart();
+    _amountController = TextEditingController();
+    _wallet = widget.wallet;     // ✅ fix 1
+    cartData = widget.cartData;  // ✅ fix 2
+    isLoading = false;           // ✅ no fetch needed
   }
 
   @override
@@ -51,46 +56,29 @@ class _cartwalletState extends State<cartwallet> {
   }
 
   double getSelectedWalletBalance() {
-    if (widget.wallet == null) return 0;
+    if (_wallet == null) return 0;
 
     double total = 0;
 
     if (selectedSubWallets.contains("Company Loaded")) {
-      total += widget.wallet!.companyLoadedAmount;
+      total += _wallet!.companyLoadedAmount;
     }
 
     if (selectedSubWallets.contains("Self Loaded")) {
-      total += widget.wallet!.selfLoadedAmount;
+      total += _wallet!.selfLoadedAmount;
     }
 
     if (selectedSubWallets.contains("Cashbacks")) {
-      total += widget.wallet!.cashbackAmount;
+      total += _wallet!.cashbackAmount;
     }
 
     if (selectedSubWallets.contains("Postpaid used amount")) {
-      total += widget.wallet!.postPaidUsage;
+      total += _wallet!.postPaidUsage;
     }
 
     return total;
   }
 
-  Future<void> _loadCart() async {
-    setState(() => isLoading = true);
-
-    try {
-      final fetchedCart = await food_Authservice.fetchCart();
-
-      if (mounted) {
-        setState(() {
-          cartData = fetchedCart;
-
-          isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => isLoading = false);
-    }
-  }
 
   void _notifyParent() {
     widget.onSelectionChanged(selectedPaymentMethod, selectedSubWallets);
@@ -144,17 +132,36 @@ class _cartwalletState extends State<cartwallet> {
 
                       Navigator.pop(context);
 
+                      /// ✅ START LOADER HERE
+                      setState(() {
+                        _isPaymentProcessing = true;
+                        _loadingText = "Creating order...";
+                      });
+
                       final orderId = await subscription_AuthService
                           .createOrder(amount);
 
                       if (orderId == null) {
+                        setState(() {
+                          _isPaymentProcessing = false;
+                        });
+
                         AppAlert.error(context, "Failed to create order ❌");
                         return;
                       }
 
                       final razorpay = RazorpayService();
 
+                      /// ✅ BEFORE OPENING RAZORPAY
+                      setState(() {
+                        _loadingText = "Opening payment gateway...";
+                      });
+
                       razorpay.onSuccess = (response) async {
+                        setState(() {
+                          _loadingText = "Verifying payment...";
+                        });
+
                         final paymentId = response.paymentId!;
 
                         final captured = await subscription_AuthService
@@ -164,20 +171,47 @@ class _cartwalletState extends State<cartwallet> {
                             );
 
                         if (captured) {
+                          setState(() {
+                            _loadingText = "Updating wallet...";
+                          });
+
                           await subscription_AuthService.addCashToWallet(
                             paymentId: paymentId,
                             orderId: orderId,
                             amount: amount,
                           );
+
+                          final updatedWallet = await subscription_AuthService
+                              .fetchWallet();
+
                           if (!mounted) return;
-                          AppAlert.success(parentContext, "Wallet recharged 🎉");
-                          // await loadWallet();
+
+                          setState(() {
+                            _wallet =
+                                updatedWallet; // ✅ THIS is what updates UI
+                            _isPaymentProcessing = false;
+                          });
+
+                          _notifyParent();
+
+                          AppAlert.success(
+                            parentContext,
+                            "Wallet recharged 🎉",
+                          );
                         } else {
+                          setState(() {
+                            _isPaymentProcessing = false;
+                          });
+
                           AppAlert.error(parentContext, "Capture failed ❌");
                         }
                       };
 
                       razorpay.onError = (response) {
+                        setState(() {
+                          _isPaymentProcessing = false;
+                        });
+
                         AppAlert.error(
                           context,
                           "Payment Failed: ${response.message}",
@@ -229,12 +263,44 @@ class _cartwalletState extends State<cartwallet> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return SingleChildScrollView(
-      controller: _scrollController, // ✅ ATTACH IT
-      physics: const BouncingScrollPhysics(),
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 20.h),
-        child: _buildPaymentSection(theme, colorScheme),
+    return Stack(
+      children: [
+        SingleChildScrollView(
+          controller: _scrollController,
+          physics: const BouncingScrollPhysics(),
+          child: Padding(
+            padding: EdgeInsets.only(bottom: 20.h),
+            child: _buildPaymentSection(theme, colorScheme),
+          ),
+        ),
+
+        /// ✅ Overlay on top
+        _buildOverlay(),
+      ],
+    );
+  }
+
+  Widget _buildOverlay() {
+    if (!_isPaymentProcessing) return const SizedBox();
+
+    return Container(
+      color: Colors.white,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(color: Colors.white),
+            const SizedBox(height: 16),
+            Text(
+              _loadingText,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -256,7 +322,7 @@ class _cartwalletState extends State<cartwallet> {
               colorScheme,
             ),
             if (selectedPaymentMethod == "Maamaas_Wallet" &&
-                widget.wallet != null) ...[
+                _wallet != null) ...[
               SizedBox(height: 8.h),
               Padding(
                 padding: EdgeInsets.only(left: 32.w),
@@ -264,13 +330,13 @@ class _cartwalletState extends State<cartwallet> {
                   children: [
                     _buildSubWalletOption(
                       "Company Loaded",
-                      widget.wallet!.companyLoadedAmount,
+                      _wallet!.companyLoadedAmount,
                       theme,
                       colorScheme,
                     ),
                     _buildSubWalletselfloadedOption(
                       "Self Loaded",
-                      widget.wallet!.selfLoadedAmount,
+                      _wallet!.selfLoadedAmount,
                       theme,
                       colorScheme,
                       onAdd: () {
@@ -281,14 +347,14 @@ class _cartwalletState extends State<cartwallet> {
                     ),
                     _buildSubWalletOption(
                       "Cashbacks",
-                      widget.wallet!.cashbackAmount,
+                      _wallet!.cashbackAmount,
                       theme,
                       colorScheme,
                     ),
                     if ((cartData?.userCompany ?? '').isNotEmpty)
                       _buildSubWalletOption(
                         "Postpaid used amount",
-                        widget.wallet!.postPaidUsage,
+                        _wallet!.postPaidUsage,
                         theme,
                         colorScheme,
                       ),
@@ -382,9 +448,9 @@ class _cartwalletState extends State<cartwallet> {
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(8.0),
-                          child: widget.wallet != null
+                          child: _wallet != null
                               ? Text(
-                                  "₹${widget.wallet!.totalBalance.toStringAsFixed(2)}",
+                                  "₹${_wallet!.totalBalance.toStringAsFixed(2)}",
                                   style: TextStyle(
                                     fontWeight: FontWeight.bold,
                                     color: isSelected
@@ -419,16 +485,17 @@ class _cartwalletState extends State<cartwallet> {
   }
 
   Widget _buildSubWalletselfloadedOption(
-      String title,
-      double amount,
-      ThemeData theme,
-      ColorScheme colorScheme, {
-        required VoidCallback onAdd,
-      }) {
+    String title,
+    double amount,
+    ThemeData theme,
+    ColorScheme colorScheme, {
+    required VoidCallback onAdd,
+  }) {
     final isSelected = selectedSubWallets.contains(title);
 
     return Material(
       color: isSelected
+          // ignore: deprecated_member_use
           ? colorScheme.primary.withOpacity(0.05)
           : Colors.white,
       borderRadius: BorderRadius.circular(12.r),
@@ -482,8 +549,11 @@ class _cartwalletState extends State<cartwallet> {
 
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
                           decoration: BoxDecoration(
+                            // ignore: deprecated_member_use
                             color: colorScheme.primary.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(10.r),
                           ),

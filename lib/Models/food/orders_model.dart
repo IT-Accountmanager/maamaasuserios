@@ -1,4 +1,3 @@
-
 import 'package:flutter/cupertino.dart';
 import 'package:intl/intl.dart';
 
@@ -122,10 +121,13 @@ class Order {
   final OrderType orderType;
   final OrderStatus status;
   bool isRated;
+  final String feedback;
   final bool sheduled;
   final String deliveryAddress;
   final String deliveryUserName;
   final String mobileNo;
+  final int ratings;
+  final String ratingCategory;
 
   Order({
     required this.id,
@@ -160,6 +162,9 @@ class Order {
     required this.deliveryAddress,
     required this.deliveryUserName,
     required this.mobileNo,
+    required this.feedback,
+    required this.ratings,
+    required this.ratingCategory,
   });
 
   factory Order.fromJson(Map<String, dynamic> json) {
@@ -191,54 +196,40 @@ class Order {
       platformCharges: (json['platformCharges'] as num?)?.toDouble() ?? 0.0,
       deliveryCharges: (json['deliveryCharges'] as num?)?.toDouble() ?? 0.0,
       people: json['people'] ?? 0,
-      orderType: OrderTypeExtension.fromString(json['orderType']),
+      orderType: OrderType.fromString(json['orderType']),
       status: OrderStatus.fromString(json['status']),
       sheduled: json['sheduled'],
       deliveryAddress: json['deliveryAddress']?.toString() ?? '',
       deliveryUserName: json['deliveryUserName'] ?? '',
       mobileNo: json['mobileNo'] ?? '',
+      feedback: json['feedback'] ?? '',
+      ratings: json['ratings'] ?? 0,
+      ratingCategory: json['ratingCategory'] ?? '',
     );
   }
 
   static DateTime _parseOrderDate(dynamic rawDate) {
     try {
-      if (rawDate is String) return DateTime.parse(rawDate);
+      if (rawDate is String && rawDate.trim().isNotEmpty) {
+        return DateTime.parse(rawDate);
+      }
+
       if (rawDate is Map) {
-        final combined = "${rawDate['date']} ${rawDate['time']}";
-        return DateFormat("yyyy-MM-dd HH:mm:ss").parse(combined);
+        final date = rawDate['date'];
+        final time = rawDate['time'];
+
+        if (date != null && time != null) {
+          final combined = "$date $time";
+          return DateFormat("yyyy-MM-dd HH:mm:ss").parse(combined);
+        }
       }
     } catch (e) {
-      debugPrint("Date parsing error: $e");
+      debugPrint("❌ Date parsing error: $e | RAW: $rawDate");
     }
-    return DateTime.now();
-  }
 
-  // static OrderStatus _parseOrderStatus(dynamic status) {
-  //   final s = status?.toString().toUpperCase() ?? '';
-  //   switch (s) {
-  //     case 'HOLD':
-  //       return OrderStatus.hold;
-  //     case 'PENDING':
-  //       return OrderStatus.pending;
-  //     case 'CONFIRMED':
-  //       return OrderStatus.confirmed;
-  //     case 'BEING_PREPARED':
-  //       return OrderStatus.beingPrepared;
-  //     case 'ORDER_IS_READY':
-  //       return OrderStatus.orderIsReady;
-  //     case 'WAITING_FOR_PICKUP':
-  //       return OrderStatus.waitingForPickup;
-  //     case 'ON_THE_WAY':
-  //       return OrderStatus.ontheway;
-  //     case 'DELIVERED':
-  //       return OrderStatus.completed;
-  //     case 'CANCELLED':
-  //       return OrderStatus.cancelled;
-  //
-  //     default:
-  //       return OrderStatus.unknown;
-  //   }
-  // }
+    // ❌ DO NOT use DateTime.now()
+    return DateTime.fromMillisecondsSinceEpoch(0); // safe fallback
+  }
 
   bool get isActive =>
       status == OrderStatus.hold ||
@@ -248,10 +239,7 @@ class Order {
       status == OrderStatus.orderIsReady ||
       status == OrderStatus.waitingForPickup ||
       status == OrderStatus.ontheway;
-  Order copyWith({
-    OrderStatus? status,
-    bool? isRated,
-  }) {
+  Order copyWith({OrderStatus? status, bool? isRated}) {
     return Order(
       id: id,
       orderId: orderId,
@@ -285,19 +273,51 @@ class Order {
       deliveryAddress: deliveryAddress,
       deliveryUserName: deliveryUserName,
       mobileNo: mobileNo,
+      feedback: feedback,
+      ratings: ratings,
+      ratingCategory: ratingCategory,
     );
   }
 }
 
-// ignore: constant_identifier_names
-enum OrderType { DINE_IN, DELIVERY, TAKEAWAY }
+enum OrderType {
+  DINE_IN,
+  DELIVERY,
+  TAKEAWAY,
+  TABLE_DINE_IN;
+
+  static OrderType fromString(dynamic type) {
+    if (type == null) return OrderType.DINE_IN;
+
+    final normalized = type
+        .toString()
+        .trim()
+        .toUpperCase()
+        .replaceAll(' ', '_')
+        .replaceAll('-', '_');
+
+    const map = {
+      'DINE_IN': OrderType.DINE_IN,
+      'DELIVERY': OrderType.DELIVERY,
+      'TAKEAWAY': OrderType.TAKEAWAY,
+      'TABLE_DINE_IN': OrderType.TABLE_DINE_IN,
+    };
+
+    return map[normalized] ?? OrderType.DINE_IN;
+  }
+}
 
 extension OrderTypeExtension on OrderType {
-  static OrderType fromString(String? value) {
-    if (value == null) return OrderType.DINE_IN; // default
-    return OrderType.values.firstWhere(
-      (e) => e.toString().split('.').last == value,
-      orElse: () => OrderType.DINE_IN, // default if no match
-    );
+  String get label {
+    switch (this) {
+      case OrderType.DINE_IN:
+        return "Dine In";
+      case OrderType.DELIVERY:
+        return "Delivery";
+      case OrderType.TAKEAWAY:
+        return "Takeaway";
+      case OrderType.TABLE_DINE_IN:
+        return "Dine Out"; // custom fix
+    }
   }
 }

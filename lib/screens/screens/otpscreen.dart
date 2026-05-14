@@ -1,5 +1,3 @@
-
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -7,13 +5,18 @@ import '../../Services/Auth_service/Subscription_authservice.dart';
 import '../../Services/scaffoldmessenger/messenger.dart';
 import 'login_page.dart';
 
+class otpscrncolour {
+  static const Color _brand = Color(0xFF6C63FF);
+  static const Color _brandLight = Color(0xFFEEEDFF);
+  static const Color _surface = Color(0xFFF8F9FA);
+  static const Color _textPrimary = Color(0xFF1A1A2E);
+  static const Color _textSecondary = Color(0xFF7B7B8F);
+}
+
 class OTPVerificationPage extends StatefulWidget {
   final String mobileNumber;
 
-  const OTPVerificationPage({
-    super.key,
-    required this.mobileNumber,
-  });
+  const OTPVerificationPage({super.key, required this.mobileNumber});
 
   @override
   State<OTPVerificationPage> createState() => _OTPVerificationPageState();
@@ -23,13 +26,13 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
     with SingleTickerProviderStateMixin {
   final subscription_AuthService _authService = subscription_AuthService();
 
-  final List<TextEditingController> _controllers =
-  List.generate(6, (_) => TextEditingController());
-  final List<FocusNode> _focusNodes =
-  List.generate(6, (_) => FocusNode());
+  final List<TextEditingController> _controllers = List.generate(
+    6,
+    (_) => TextEditingController(),
+  );
+  final List<FocusNode> _focusNodes = List.generate(6, (_) => FocusNode());
 
   bool _isLoading = false;
-  bool _isResendLoading = false;
   int _resendTimer = 60;
   Timer? _timer;
 
@@ -38,11 +41,7 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
   late Animation<Offset> _slideAnim;
 
   // ── Design tokens
-  static const Color _brand = Color(0xFF6C63FF);
-  static const Color _brandLight = Color(0xFFEEEDFF);
-  static const Color _surface = Color(0xFFF8F9FA);
-  static const Color _textPrimary = Color(0xFF1A1A2E);
-  static const Color _textSecondary = Color(0xFF7B7B8F);
+
 
   @override
   void initState() {
@@ -52,13 +51,11 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
       vsync: this,
       duration: const Duration(milliseconds: 650),
     );
-    _fadeAnim =
-        CurvedAnimation(parent: _animController, curve: Curves.easeOut);
+    _fadeAnim = CurvedAnimation(parent: _animController, curve: Curves.easeOut);
     _slideAnim = Tween<Offset>(
       begin: const Offset(0, 0.07),
       end: Offset.zero,
-    ).animate(
-        CurvedAnimation(parent: _animController, curve: Curves.easeOut));
+    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _animController.forward();
 
     _startResendTimer();
@@ -72,8 +69,12 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
   void dispose() {
     _timer?.cancel();
     _animController.dispose();
-    for (final c in _controllers) c.dispose();
-    for (final f in _focusNodes) f.dispose();
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -112,31 +113,29 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
     setState(() => _isLoading = false);
 
     if (result.toLowerCase().trim() == 'success') {
+      // ignore: use_build_context_synchronously
       AppAlert.success(context, 'OTP verified successfully!');
       Navigator.pushAndRemoveUntil(
+        // ignore: use_build_context_synchronously
         context,
-        MaterialPageRoute(builder: (_) => const LoginPage()),
-            (route) => false,
+        MaterialPageRoute(builder: (_) => const LoginScreen()),
+        (route) => false,
       );
     } else {
+      // ignore: use_build_context_synchronously
       AppAlert.error(context, result);
-      for (final c in _controllers) c.clear();
+      for (final c in _controllers) {
+        c.clear();
+      }
+      // ignore: use_build_context_synchronously
       FocusScope.of(context).requestFocus(_focusNodes[0]);
     }
-  }
-
-  Future<void> _resendOTP() async {
-    setState(() => _isResendLoading = true);
-    // Call your resend API here if available
-    await Future.delayed(const Duration(seconds: 1)); // placeholder
-    setState(() => _isResendLoading = false);
-    _startResendTimer();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _surface,
+      backgroundColor: otpscrncolour._surface,
       body: Stack(
         children: [
           // ── Top gradient strip
@@ -194,8 +193,7 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
                       SizedBox(height: 24.h),
 
                       // ── Resend row
-                      _buildResendRow(),
-
+                      // _buildResendRow(),
                       SizedBox(height: 40.h),
                     ],
                   ),
@@ -221,13 +219,14 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: _brand.withOpacity(0.2),
+                // ignore: deprecated_member_use
+                color: otpscrncolour._brand.withOpacity(0.2),
                 blurRadius: 20,
                 offset: const Offset(0, 6),
               ),
             ],
           ),
-          child: Icon(Icons.lock_open_rounded, color: _brand, size: 38.sp),
+          child: Icon(Icons.lock_open_rounded, color: otpscrncolour._brand, size: 38.sp),
         ),
 
         SizedBox(height: 20.h),
@@ -244,12 +243,13 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
         Text(
           'Enter the 6-digit code sent to',
           style: TextStyle(
-              fontSize: 13.sp, color: Colors.white.withOpacity(0.8)),
+            fontSize: 13.sp,
+            color: Colors.white.withOpacity(0.8),
+          ),
         ),
         SizedBox(height: 4.h),
         Container(
-          padding:
-          const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
           decoration: BoxDecoration(
             color: Colors.white.withOpacity(0.18),
             borderRadius: BorderRadius.circular(20),
@@ -257,8 +257,11 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.phone_android_outlined,
-                  size: 14, color: Colors.white.withOpacity(0.9)),
+              Icon(
+                Icons.phone_android_outlined,
+                size: 14,
+                color: Colors.white.withOpacity(0.9),
+              ),
               SizedBox(width: 6.w),
               Text(
                 widget.mobileNumber,
@@ -274,6 +277,11 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
       ],
     );
   }
+
+  // String _maskMobile(String number) {
+  //   if (number.length <= 4) return number;
+  //   return 'XXXXXX${number.substring(number.length - 4)}';
+  // }
 
   // ── White card with OTP boxes + button
   Widget _buildOtpCard() {
@@ -292,19 +300,33 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
       ),
       child: Column(
         children: [
+          // Column(
+          //   children: [
+          //     Text(
+          //       'Enter verification code has been sent to',
+          //       textAlign: TextAlign.center,
+          //       style: TextStyle(
+          //         fontSize: 15.sp,
+          //         fontWeight: FontWeight.w600,
+          //         color: _textPrimary,
+          //       ),
+          //     ),
+          //     SizedBox(height: 4.h),
+          //     Text(
+          //       _maskMobile(widget.mobileNumber),
+          //       textAlign: TextAlign.center,
+          //       style: TextStyle(
+          //         fontSize: 16.sp,
+          //         fontWeight: FontWeight.w700,
+          //         color: _brand,
+          //       ),
+          //     ),
+          //   ],
+          // ),
+          // SizedBox(height: 6.h),
           Text(
-            'Enter verification code',
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w600,
-              color: _textPrimary,
-            ),
-          ),
-          SizedBox(height: 6.h),
-          Text(
-            'The code expires in a few minutes',
-            style:
-            TextStyle(fontSize: 12.sp, color: _textSecondary),
+            'The code expires in a 5 minutes',
+            style: TextStyle(fontSize: 12.sp, color: otpscrncolour._textSecondary),
           ),
 
           SizedBox(height: 28.h),
@@ -323,26 +345,29 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
             height: 52.h,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: _brand,
+                backgroundColor: otpscrncolour._brand,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
+                  borderRadius: BorderRadius.circular(14),
+                ),
                 elevation: 0,
               ),
               onPressed: _isLoading ? null : _verifyOTP,
               child: _isLoading
                   ? SizedBox(
-                width: 20.w,
-                height: 20.h,
-                child: const CircularProgressIndicator(
-                    color: Colors.white, strokeWidth: 2),
-              )
+                      width: 20.w,
+                      height: 20.h,
+                      child: const CircularProgressIndicator(
+                        color: Colors.white,
+                        strokeWidth: 2,
+                      ),
+                    )
                   : Text(
-                'Verify OTP',
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+                      'Verify OTP',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
             ),
           ),
         ],
@@ -365,21 +390,20 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
         style: TextStyle(
           fontSize: 22.sp,
           fontWeight: FontWeight.w700,
-          color: _textPrimary,
+          color: otpscrncolour._textPrimary,
         ),
         decoration: InputDecoration(
           counterText: '',
           contentPadding: EdgeInsets.zero,
           filled: true,
-          fillColor: _brandLight,
+          fillColor: otpscrncolour._brandLight,
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
             borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide:
-            const BorderSide(color: _brand, width: 2),
+            borderSide: const BorderSide(color: otpscrncolour._brand, width: 2),
           ),
         ),
         onChanged: (val) {
@@ -400,45 +424,9 @@ class _OTPVerificationPageState extends State<OTPVerificationPage>
   }
 
   // ── Resend row
-  Widget _buildResendRow() {
-    final canResend = _resendTimer == 0;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Text(
-          "Didn't receive the code? ",
-          style:
-          TextStyle(fontSize: 13.sp, color: _textSecondary),
-        ),
-        _isResendLoading
-            ? SizedBox(
-          width: 14.w,
-          height: 14.h,
-          child: CircularProgressIndicator(
-              color: _brand, strokeWidth: 2),
-        )
-            : GestureDetector(
-          onTap: canResend ? _resendOTP : null,
-          child: Text(
-            canResend
-                ? 'Resend OTP'
-                : 'Resend in ${_resendTimer}s',
-            style: TextStyle(
-              fontSize: 13.sp,
-              fontWeight: FontWeight.w700,
-              color: canResend ? _brand : _textSecondary,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
 
   // ── Small circle icon button
-  Widget _circleButton({
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
+  Widget _circleButton({required IconData icon, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(

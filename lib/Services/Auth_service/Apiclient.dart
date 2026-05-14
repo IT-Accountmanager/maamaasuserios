@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -8,34 +7,32 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mime/mime.dart';
 import 'package:http_parser/http_parser.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 typedef SessionExpiredHandler = Future<void> Function();
 
 class ApiClient {
   static const String subscription =
-      // "http://testing.maamaas.com:8080/subscription";
+      // "http://testing.maamaas.com/subscription";
       "https://backend.maamaas.com/subscription";
   static const String food_beverages =
-      // "http://testing.maamaas.com:8080/food";
+      // "http://testing.maamaas.com/food";
       "https://backend.maamaas.com/food";
 
   static const String notification =
-      // "http://testing.maamaas.com:8080/notify";
+      // "http://testing.maamaas.com/notify";
       "https://backend.maamaas.com/notify";
 
   static const String catering =
-      // "http://testing.maamaas.com:8080/catering";
+      // "http://testing.maamaas.com/catering";
       "https://backend.maamaas.com/catering";
 
   static const String delivery =
-      // "http://testing.maamaas.com:8080/delivery";
+      // "http://testing.maamaas.com/delivery";
       "https://backend.maamaas.com/delivery";
-  static const String grocery =
-      // "http://testing.maamaas.com:8080/groceries";
-      "https://backend.maamaas.com/groceries";
 
   static const String promotions =
-      // "http://testing.maamaas.com:8080/promotions";
+      // "http://testing.maamaas.com/promotions";
       "https://backend.maamaas.com/promotions";
 
   static SessionExpiredHandler? onSessionExpired;
@@ -55,8 +52,7 @@ class ApiClient {
         return notification;
       case 'delivery':
         return delivery;
-      case 'grocery':
-        return grocery;
+
       case 'promotions':
         return promotions;
       default:
@@ -70,7 +66,30 @@ class ApiClient {
   static void initialize() {
     _dio.interceptors.add(
       InterceptorsWrapper(
+        // onError: (error, handler) async {
+        //   if (error.response?.statusCode == 401 &&
+        //       !error.requestOptions.path.contains("/auth/refresh") &&
+        //       !error.requestOptions.path.contains("/auth/login")) {
+        //     final newToken = await _safeRefresh();
+        //
+        //     if (newToken != null) {
+        //       final options = error.requestOptions;
+        //       options.headers["Authorization"] = "Bearer $newToken";
+        //       final retry = await _dio.fetch(options);
+        //       return handler.resolve(retry);
+        //     }
+        //
+        //     await _triggerSessionExpired();
+        //     return;
+        //   }
+        //   return handler.next(error);
+        // },
         onError: (error, handler) async {
+          // ✅ SKIP SESSION HANDLING FOR GUEST
+          if (ApiClient.isGuestUser) {
+            return handler.next(error);
+          }
+
           if (error.response?.statusCode == 401 &&
               !error.requestOptions.path.contains("/auth/refresh") &&
               !error.requestOptions.path.contains("/auth/login")) {
@@ -86,6 +105,7 @@ class ApiClient {
             await _triggerSessionExpired();
             return;
           }
+
           return handler.next(error);
         },
       ),
@@ -117,10 +137,47 @@ class ApiClient {
     }
   }
 
+  static bool _sessionHandled = false;
+  static bool isGuestUser = false;
+
+  // static Future<void> _triggerSessionExpired() async {
+  //   if (_sessionHandled) return;
+  //
+  //   debugPrint("🚨 SESSION EXPIRED TRIGGERED");
+  //
+  //   _sessionHandled = true;
+  //
+  //   if (onSessionExpired != null) {
+  //     await onSessionExpired!();
+  //   }
+  // }
+
   static Future<void> _triggerSessionExpired() async {
+    // 🚫 STOP for guest users
+    if (isGuestUser) {
+      debugPrint("🚫 Guest user → skip session expired");
+      return;
+    }
+
+    if (_sessionHandled) return;
+
+    debugPrint("🚨 SESSION EXPIRED TRIGGERED");
+
+    _sessionHandled = true;
+
     if (onSessionExpired != null) {
       await onSessionExpired!();
     }
+  }
+
+  static void resetSessionFlag() {
+    _sessionHandled = false;
+  }
+
+  static Future<void> clearSession() async {
+    await _secureStorage.deleteAll();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
   }
 
   static Future<String?> refreshAccessToken() async {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../Models/caterings/orders_model.dart';
 
+// ignore: camel_case_types
 class cateringorders_helper {
   static IconData getChipIcon(String type) {
     switch (type) {
@@ -96,13 +96,13 @@ class cateringorders_helper {
     }
   }
 
-  static String formatDate(DateTime dateTime) {
-    return DateFormat('dd MMM yyyy').format(dateTime);
-  }
-
-  static String formatTime(DateTime dateTime) {
-    return DateFormat('hh:mm a').format(dateTime);
-  }
+  // static String formatDate(DateTime dateTime) {
+  //   return DateFormat('dd MMM yyyy').format(dateTime);
+  // }
+  //
+  // static String formatTime(DateTime dateTime) {
+  //   return DateFormat('hh:mm a').format(dateTime);
+  // }
 
   static Color getStatusColor(OrderStatus status) {
     switch (status) {

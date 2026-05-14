@@ -7,13 +7,12 @@ class Dish {
   final double? price;
   final double? effectivePrice;
   final String? dishImage;
-  final String ?description;
-  bool? favorite;
+  final String? description;
+  // bool? favorite;
   int? stockQuantity;
   final int balanceQuantity;
   final num discount;
-  final String menuStatus;
-
+  final String? menuStatus;
   Dish({
     required this.dishId,
     this.dishName,
@@ -25,10 +24,10 @@ class Dish {
     this.dishImage,
     this.stockQuantity,
     this.description,
-    this.favorite = false,
+    // this.favorite = false,
     required this.balanceQuantity,
     required this.discount,
-    required this.menuStatus
+    required this.menuStatus,
   });
 
   factory Dish.fromJson(Map<String, dynamic> json) {
@@ -43,9 +42,9 @@ class Dish {
       effectivePrice: json['effectivePrice']?.toDouble(),
       dishImage: json['dishImage']?.toString(),
       description: json['description']?.toString(),
-      favorite: json['favorite'] ?? false,
+      // favorite: json['favorite'] ?? false,
       balanceQuantity: json['balanceQuantity'] ?? 0,
-      discount: json['discount']?? 0,
+      discount: json['discount'] ?? 0,
       menuStatus: json['menuStatus'],
     );
   }

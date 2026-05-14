@@ -15,12 +15,12 @@ import 'package:maamaas/screens/screens/selectaddress.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../Models/subscrptions/address_model.dart';
 import '../../Services/Auth_service/Subscription_authservice.dart';
-import '../../Services/googleservices/googleapiservice.dart';
 import '../../providers/addressmodel_provider.dart';
 import '../../Services/googleservices/Location_servces.dart';
+import '../skeleton/savedAddress.dart';
 
 // ── Design tokens (shared with Ticket & Wallet screens) ───────────────────────
-class _A {
+class savedddcolour {
   static const bg = Color(0xFFF5F6FA);
   static const surface = Color(0xFFFFFFFF);
   static const border = Color(0xFFE8ECF4);
@@ -58,7 +58,6 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
   bool isLoading = false;
   List<Address> addressList = [];
   Future<List<Address>>? _futureAddresses;
-  String? _googleApiKey;
   bool _isLoading = false;
   Position? _currentPosition;
   String? _currentAddress;
@@ -89,6 +88,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
   // }
 
   void _refreshTable() {
+    debugPrint("📦 Refreshing address list...");
     setState(() {
       _futureAddresses = subscription_AuthService.fetchAddresses();
     });
@@ -121,7 +121,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: _A.surface,
+        backgroundColor: savedddcolour.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16.r),
         ),
@@ -130,23 +130,29 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
           style: TextStyle(
             fontSize: 16.sp,
             fontWeight: FontWeight.w700,
-            color: _A.textPrimary,
+            color: savedddcolour.textPrimary,
           ),
         ),
         content: Text(
           'Are you sure you want to delete this address?',
-          style: TextStyle(fontSize: 13.sp, color: _A.textSecondary),
+          style: TextStyle(fontSize: 13.sp, color: savedddcolour.textSecondary),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text('Cancel', style: TextStyle(color: _A.textSecondary)),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: savedddcolour.textSecondary),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(
               'Delete',
-              style: TextStyle(color: _A.red, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                color: savedddcolour.red,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
@@ -156,10 +162,12 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
     try {
       final ok = await subscription_AuthService.deleteAddress(addressId);
       if (ok) {
+        // ignore: use_build_context_synchronously
         AppAlert.success(context, 'Address deleted');
         _refreshTable();
       }
     } catch (e) {
+      // ignore: use_build_context_synchronously
       AppAlert.error(context, '$e');
     }
   }
@@ -229,6 +237,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
       final detail = await places.getDetailsByPlaceId(p.placeId!);
       final loc = detail.result.geometry!.location;
       _updateLocation(LatLng(loc.lat, loc.lng));
+      // ignore: use_build_context_synchronously
       Navigator.pop(context);
     }
   }
@@ -274,11 +283,11 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
   Color _categoryColor(String cat) {
     switch (cat) {
       case 'Home':
-        return _A.green;
+        return savedddcolour.green;
       case 'Office':
-        return _A.blue;
+        return savedddcolour.blue;
       default:
-        return _A.purple;
+        return savedddcolour.purple;
     }
   }
 
@@ -286,19 +295,19 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _A.bg,
+      backgroundColor: savedddcolour.bg,
       appBar: _buildAppBar(),
       body: SafeArea(
         child: RefreshIndicator(
-          color: _A.violet,
-          backgroundColor: _A.surface,
+          color: savedddcolour.violet,
+          backgroundColor: savedddcolour.surface,
           onRefresh: () async => _refreshTable(),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.zero,
             children: [
               if (!widget.hideExtraWidgets) ...[
-                _buildSearchBar(),
+                buildSearchBar(),
                 _buildCurrentLocation(),
               ],
               _buildAddAddressButton(),
@@ -313,7 +322,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
 
   PreferredSizeWidget _buildAppBar() {
     return AppBar(
-      backgroundColor: _A.surface,
+      backgroundColor: savedddcolour.surface,
       elevation: 0,
       centerTitle: true,
       title: Text(
@@ -321,7 +330,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
         style: TextStyle(
           fontSize: 17.sp,
           fontWeight: FontWeight.w700,
-          color: _A.textPrimary,
+          color: savedddcolour.textPrimary,
         ),
       ),
       leading: IconButton(
@@ -331,42 +340,45 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
         color: Color(0xFF1A1D2E),
         onPressed: () => Navigator.of(context).pop(),
       ),
-      iconTheme: const IconThemeData(color: _A.textPrimary),
+      iconTheme: const IconThemeData(color: savedddcolour.textPrimary),
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
-        child: Container(height: 1, color: _A.border),
+        child: Container(height: 1, color: savedddcolour.border),
       ),
     );
   }
 
   // ── Search bar ───────────────────────────────────────────────────────────
-  Widget _buildSearchBar() {
+  Widget buildSearchBar() {
     return GestureDetector(
       onTap: _handleSearch,
       child: Container(
-        margin: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
-        height: 50.h,
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         decoration: BoxDecoration(
-          color: _A.surface,
-          borderRadius: BorderRadius.circular(14.r),
-          border: Border.all(color: _A.border),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              // ignore: deprecated_member_use
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
           ],
+          border: Border.all(color: Colors.grey.shade200),
         ),
         child: Row(
           children: [
-            SizedBox(width: 14.w),
-            Icon(Icons.search_rounded, color: _A.violet, size: 20.sp),
-            SizedBox(width: 10.w),
-            Text(
-              'Search location...',
-              style: TextStyle(fontSize: 14.sp, color: _A.textMuted),
+            const Icon(Icons.search, color: Color(0xFFFF7043), size: 22),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                "Search for area, street name...",
+                style: TextStyle(color: Colors.grey.shade600, fontSize: 14),
+              ),
             ),
+            const Icon(Icons.my_location, size: 20, color: Colors.grey),
           ],
         ),
       ),
@@ -377,24 +389,89 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
   Widget _buildCurrentLocation() {
     if (_isLoading) {
       return Padding(
-        padding: EdgeInsets.all(16.w),
-        child: Center(
-          child: SizedBox(
-            width: 20.r,
-            height: 20.r,
-            child: CircularProgressIndicator(strokeWidth: 2, color: _A.violet),
-          ),
+        padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+        child: Row(
+          children: [
+            /// 🔄 Icon / Loader
+            Container(
+              width: 36.w,
+              height: 36.w,
+              decoration: BoxDecoration(
+                // ignore: deprecated_member_use
+                color: savedddcolour.violet.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: SizedBox(
+                  width: 18.r,
+                  height: 18.r,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: savedddcolour.violet,
+                  ),
+                ),
+              ),
+            ),
+
+            SizedBox(width: 12.w),
+
+            /// 📍 Text info
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Detecting current location...',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.black,
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    'Please wait while we fetch your location',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: savedddcolour.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       );
     }
+    // if (_isLoading) {
+    //   return Padding(
+    //     padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 12.h),
+    //     child: Row(
+    //       children: [
+    //         ShimmerBox(height: 36.w, width: 36.w, radius: 20),
+    //         SizedBox(width: 12.w),
+    //         Expanded(
+    //           child: Column(
+    //             crossAxisAlignment: CrossAxisAlignment.start,
+    //             children: [
+    //               ShimmerBox(height: 12.h, width: 140.w),
+    //               SizedBox(height: 6.h),
+    //               ShimmerBox(height: 10.h, width: 200.w),
+    //             ],
+    //           ),
+    //         ),
+    //       ],
+    //     ),
+    //   );
+    // }
     if (_currentPosition == null || _currentAddress == null) {
       return const SizedBox.shrink();
     }
     return _listTile(
       margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 8.h),
-      iconBg: _A.violet.withOpacity(0.10),
+      iconBg: savedddcolour.violet.withOpacity(0.10),
       icon: Icons.my_location_rounded,
-      iconColor: _A.violet,
+      iconColor: savedddcolour.violet,
       title: 'Use Current Location',
       subtitle: _currentAddress!,
       onTap: () {
@@ -410,15 +487,22 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
   Widget _buildAddAddressButton() {
     return _listTile(
       margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
-      iconBg: _A.green.withOpacity(0.10),
+      iconBg: savedddcolour.green.withOpacity(0.10),
       icon: Icons.add_location_alt_rounded,
-      iconColor: _A.green,
+      iconColor: savedddcolour.green,
       title: 'Add New Address',
       subtitle: 'Save a home, office or custom address',
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => AddressFormScreen()),
-      ),
+      onTap: () async {
+        final ok = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(builder: (_) => AddressFormScreen()),
+        );
+
+        if (ok == true) {
+          debugPrint("🔄 Refreshing after adding address");
+          _refreshTable();
+        }
+      },
     );
   }
 
@@ -437,9 +521,9 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
         margin: margin,
         padding: EdgeInsets.all(14.w),
         decoration: BoxDecoration(
-          color: _A.surface,
+          color: savedddcolour.surface,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: _A.border),
+          border: Border.all(color: savedddcolour.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -466,20 +550,27 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: _A.textPrimary,
+                      color: savedddcolour.textPrimary,
                     ),
                   ),
                   SizedBox(height: 2.h),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 11.sp, color: _A.textSecondary),
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      color: savedddcolour.textSecondary,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, size: 20.sp, color: _A.textMuted),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20.sp,
+              color: savedddcolour.textMuted,
+            ),
           ],
         ),
       ),
@@ -494,12 +585,16 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
         FutureBuilder<List<Address>>(
           future: _futureAddresses,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (snapshot.connectionState == ConnectionState.waiting)
+            // {
+            //   return addressListShimmer();
+            // }
+            {
               return Center(
                 child: Padding(
                   padding: EdgeInsets.all(24.h),
                   child: CircularProgressIndicator(
-                    color: _A.violet,
+                    color: savedddcolour.violet,
                     strokeWidth: 2,
                   ),
                 ),
@@ -514,14 +609,14 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                       Icon(
                         Icons.location_off_outlined,
                         size: 40.sp,
-                        color: _A.textMuted,
+                        color: savedddcolour.textMuted,
                       ),
                       SizedBox(height: 10.h),
                       Text(
                         'No saved addresses',
                         style: TextStyle(
                           fontSize: 13.sp,
-                          color: _A.textSecondary,
+                          color: savedddcolour.textSecondary,
                         ),
                       ),
                     ],
@@ -585,14 +680,15 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
             ].where((e) => e.toString().isNotEmpty).join(', '),
           ),
         );
+        // ignore: use_build_context_synchronously
         Navigator.pop(context);
       },
       child: Container(
         margin: EdgeInsets.fromLTRB(16.w, 0, 16.w, 10.h),
         decoration: BoxDecoration(
-          color: _A.surface,
+          color: savedddcolour.surface,
           borderRadius: BorderRadius.circular(16.r),
-          border: Border.all(color: _A.border),
+          border: Border.all(color: savedddcolour.border),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
@@ -664,7 +760,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w700,
-                                  color: _A.textPrimary,
+                                  color: savedddcolour.textPrimary,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -679,7 +775,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                         //   '${address.doorNumber}, ${address.addressLine}',
                         //   style: TextStyle(
                         //     fontSize: 12.sp,
-                        //     color: _A.textSecondary,
+                        //     color: savedddcolour.textSecondary,
                         //   ),
                         //   maxLines: 1,
                         //   overflow: TextOverflow.ellipsis,
@@ -688,14 +784,14 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                         //   '${address.city}, ${address.pincode}',
                         //   style: TextStyle(
                         //     fontSize: 12.sp,
-                        //     color: _A.textSecondary,
+                        //     color: savedddcolour.textSecondary,
                         //   ),
                         // ),
                         Text(
                           address.address,
                           style: TextStyle(
                             fontSize: 12.sp,
-                            color: _A.textSecondary,
+                            color: savedddcolour.textSecondary,
                           ),
                         ),
                         SizedBox(height: 4.h),
@@ -704,14 +800,14 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                             Icon(
                               Icons.phone_rounded,
                               size: 11.sp,
-                              color: _A.textMuted,
+                              color: savedddcolour.textMuted,
                             ),
                             SizedBox(width: 3.w),
                             Text(
                               '+91 ${address.phoneNumber}',
                               style: TextStyle(
                                 fontSize: 11.sp,
-                                color: _A.textMuted,
+                                color: savedddcolour.textMuted,
                               ),
                             ),
                           ],
@@ -727,7 +823,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                     children: [
                       _actionBtn(
                         icon: Icons.edit_rounded,
-                        color: _A.violet,
+                        color: savedddcolour.violet,
                         onTap: () async {
                           final ok = await Navigator.push<bool>(
                             context,
@@ -744,7 +840,7 @@ class _SavedAddressState extends ConsumerState<SavedAddress> {
                       SizedBox(height: 6.h),
                       _actionBtn(
                         icon: Icons.delete_rounded,
-                        color: _A.red,
+                        color: savedddcolour.red,
                         onTap: () => _deleteAddress(address.id),
                       ),
                     ],
@@ -805,12 +901,17 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   late TextEditingController phoneNumberController;
   late TextEditingController otherCategoryController;
 
+  String _fullAddress = '';
+
   double? _latitude;
   double? _longitude;
+  bool _isEditable = false;
 
   @override
   void initState() {
     super.initState();
+
+    _loadUserProfile();
     final a = widget.existingAddress;
     categoryController = TextEditingController(text: a?.category ?? '');
     otherCategoryController = TextEditingController();
@@ -824,6 +925,17 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     stateController = TextEditingController(text: a?.state ?? '');
     nameController = TextEditingController(text: a?.name ?? '');
     phoneNumberController = TextEditingController(text: a?.phoneNumber ?? '');
+
+    for (final c in [
+      doorNumberController,
+      addressLineController,
+      landMarkController,
+      cityController,
+      stateController,
+      pincodeController,
+    ]) {
+      c.addListener(_updateFullAddress);
+    }
   }
 
   @override
@@ -847,24 +959,25 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
   Future<void> _saveAddress() async {
     if (!_formKey.currentState!.validate()) return;
+
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getInt('userId');
+
     if (userId == null) {
       AppAlert.error(context, 'User not logged in');
       return;
     }
+
     final addressParts = [
       doorNumberController.text.trim(),
       addressLineController.text.trim(),
       landMarkController.text.trim(),
-      cityController.text.trim(),
-      stateController.text.trim(),
-      pincodeController.text.trim(),
     ];
 
     final address = addressParts
         .where((e) => e.isNotEmpty && e != 'null')
         .join(', ');
+
     final categoryValue = categoryController.text == 'Other'
         ? otherCategoryController.text
         : categoryController.text;
@@ -888,23 +1001,43 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     };
 
     try {
-      final ok = widget.addressId == null
+      final result = widget.addressId == null
           ? await subscription_AuthService.addAddress(body)
           : await subscription_AuthService.updateAddress(
               widget.addressId!,
               body,
             );
-      if (ok) {
-        AppAlert.success(
-          context,
-          widget.addressId == null ? 'Address added!' : 'Address updated!',
-        );
+
+      if (result["success"] == true) {
+        AppAlert.success(context, result["message"]);
         Navigator.pop(context, true);
       } else {
-        AppAlert.error(context, 'Failed to save address');
+        AppAlert.error(context, result["message"]);
       }
     } catch (e) {
       AppAlert.error(context, 'Error: $e');
+    }
+  }
+
+  void _updateFullAddress() {
+    setState(() {
+      _fullAddress = [
+        doorNumberController.text,
+        addressLineController.text,
+        landMarkController.text,
+        cityController.text,
+        stateController.text,
+        pincodeController.text,
+      ].where((e) => e.isNotEmpty).join(', ');
+    });
+  }
+
+  Future<void> _loadUserProfile() async {
+    final profile = await subscription_AuthService.getAccount();
+
+    if (profile != null) {
+      nameController.text = profile.userName ?? '';
+      phoneNumberController.text = profile.phoneNumber ?? '';
     }
   }
 
@@ -912,23 +1045,23 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
   Widget build(BuildContext context) {
     final isEdit = widget.addressId != null;
     return Scaffold(
-      backgroundColor: _A.bg,
+      backgroundColor: savedddcolour.bg,
       appBar: AppBar(
-        backgroundColor: _A.surface,
+        backgroundColor: savedddcolour.surface,
         elevation: 0,
         centerTitle: true,
-        iconTheme: const IconThemeData(color: _A.textPrimary),
+        iconTheme: const IconThemeData(color: savedddcolour.textPrimary),
         title: Text(
           isEdit ? 'Edit Address' : 'Add New Address',
           style: TextStyle(
             fontSize: 17.sp,
             fontWeight: FontWeight.w700,
-            color: _A.textPrimary,
+            color: savedddcolour.textPrimary,
           ),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: _A.border),
+          child: Container(height: 1, color: savedddcolour.border),
         ),
       ),
       body: SafeArea(
@@ -945,29 +1078,55 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                       // ── Map ──────────────────────────────────────
                       _buildMapSection(),
                       SizedBox(height: 20.h),
+                      if (_fullAddress.isNotEmpty)
+                        Container(
+                          width: double.infinity,
+                          margin: EdgeInsets.only(bottom: 16.h),
+                          padding: EdgeInsets.all(14.w),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(color: savedddcolour.border),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.location_on_rounded,
+                                color: savedddcolour.violet,
+                                size: 18.sp,
+                              ),
+                              SizedBox(width: 8.w),
+                              Expanded(
+                                child: Text(
+                                  _fullAddress,
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    color: savedddcolour.textPrimary,
+                                    height: 1.4,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
 
                       // ── Form card ────────────────────────────────
-                      _sectionCard(
-                        title: 'Address Type',
-                        child: _buildAddressTypeSelector(),
-                      ),
-                      SizedBox(height: 14.h),
-
                       _sectionCard(
                         title: 'Address Details',
                         child: Column(
                           children: [
                             _field(
                               doorNumberController,
-                              'House / Flat Number',
-                              'e.g. 4B, Plot 12',
+                              'House / Flat Number/Tower Name',
+                              'e.g. 4B, Plot 12, ...Homes',
                               Icons.home_rounded,
                               validator: _required,
                             ),
                             SizedBox(height: 14.h),
                             _field(
                               addressLineController,
-                              'Street Address',
+                              'Address',
                               'Enter street / area',
                               Icons.place_rounded,
                               validator: _required,
@@ -996,8 +1155,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               keyboard: TextInputType.number,
                               validator: (v) {
                                 if (v == null || v.isEmpty) return 'Required';
-                                if (int.tryParse(v) == null)
+                                if (int.tryParse(v) == null) {
                                   return 'Invalid pincode';
+                                }
                                 return null;
                               },
                             ),
@@ -1013,9 +1173,34 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                         ),
                       ),
                       SizedBox(height: 14.h),
+                      _sectionCard(
+                        title: 'Address Type',
+                        child: _buildAddressTypeSelector(),
+                      ),
+                      SizedBox(height: 14.h),
 
                       _sectionCard(
                         title: 'Contact Info',
+                        trailing: TextButton(
+                          // 👈 HERE
+                          onPressed: () {
+                            setState(() {
+                              _isEditable = !_isEditable;
+
+                              if (!_isEditable) {
+                                _loadUserProfile(); // reset data
+                              }
+                            });
+                          },
+                          child: Text(
+                            _isEditable ? 'Use My Info' : 'For Others',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                              color: savedddcolour.violet,
+                            ),
+                          ),
+                        ),
                         child: Column(
                           children: [
                             _field(
@@ -1024,6 +1209,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
                               'Enter your full name',
                               Icons.person_rounded,
                               validator: _required,
+                              enabled: _isEditable, // 👈 ADD THIS
                             ),
                             SizedBox(height: 14.h),
                             _phoneField(),
@@ -1060,13 +1246,23 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16.r),
         child: GoogleMapsPage(
-          onAddressSelected: (city, pincode, state, lat, lng) {
+          onAddressSelected: (fullAddress, city, pincode, state, lat, lng) {
             setState(() {
+              addressLineController.text = fullAddress;
               cityController.text = city;
               pincodeController.text = pincode;
               stateController.text = state;
               _latitude = lat;
               _longitude = lng;
+
+              _fullAddress = [
+                // doorNumberController.text,
+                addressLineController.text,
+                landMarkController.text,
+                // city,
+                // state,
+                // pincode,
+              ].where((e) => e.isNotEmpty).join(', ');
             });
           },
         ),
@@ -1074,12 +1270,16 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     );
   }
 
-  Widget _sectionCard({required String title, required Widget child}) {
+  Widget _sectionCard({
+    required String title,
+    required Widget child,
+    Widget? trailing, // 👈 ADD THIS
+  }) {
     return Container(
       decoration: BoxDecoration(
-        color: _A.surface,
+        color: savedddcolour.surface,
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: _A.border),
+        border: Border.all(color: savedddcolour.border),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.04),
@@ -1093,13 +1293,20 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 0),
-            child: Text(
-              title,
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w700,
-                color: _A.textPrimary,
-              ),
+            child: Row(
+              // 👈 CHANGE HERE
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                    color: savedddcolour.textPrimary,
+                  ),
+                ),
+                if (trailing != null) trailing, // 👈 ADD THIS
+              ],
             ),
           ),
           Padding(padding: EdgeInsets.all(16.w), child: child),
@@ -1110,70 +1317,78 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 
   Widget _buildAddressTypeSelector() {
     final types = [
-      {'type': 'Home', 'icon': Icons.home_rounded, 'color': _A.green},
-      {'type': 'Office', 'icon': Icons.work_rounded, 'color': _A.blue},
-      {'type': 'Other', 'icon': Icons.location_on_rounded, 'color': _A.purple},
+      {
+        'type': 'Home',
+        'icon': Icons.home_rounded,
+        'color': savedddcolour.green,
+      },
+      {
+        'type': 'Office',
+        'icon': Icons.work_rounded,
+        'color': savedddcolour.blue,
+      },
+      {
+        'type': 'Other',
+        'icon': Icons.location_on_rounded,
+        'color': savedddcolour.purple,
+      },
     ];
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
+        Wrap(
+          spacing: 8.w,
+          runSpacing: 8.h,
           children: types.map((t) {
             final type = t['type'] as String;
             final icon = t['icon'] as IconData;
             final color = t['color'] as Color;
             final sel = categoryController.text == type;
 
-            return Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  setState(() {
-                    categoryController.text = type;
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  categoryController.text = type;
 
-                    // clear custom field when switching
-                    if (type != 'Other') {
-                      otherCategoryController.clear();
-                    }
-                  });
-                },
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 200),
-                  margin: EdgeInsets.symmetric(horizontal: 4.w),
-                  padding: EdgeInsets.symmetric(vertical: 12.h),
-                  decoration: BoxDecoration(
-                    color: sel ? color.withOpacity(0.10) : _A.bg,
-                    borderRadius: BorderRadius.circular(12.r),
-                    border: Border.all(
-                      color: sel ? color : _A.border,
-                      width: sel ? 2 : 1,
+                  if (type != 'Other') {
+                    otherCategoryController.clear();
+                  }
+                });
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                decoration: BoxDecoration(
+                  color: sel ? color.withOpacity(0.12) : savedddcolour.bg,
+                  borderRadius: BorderRadius.circular(30.r), // pill shape
+                  border: Border.all(color: sel ? color : savedddcolour.border),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      icon,
+                      size: 16.sp,
+                      color: sel ? color : savedddcolour.textMuted,
                     ),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        icon,
-                        size: 20.sp,
-                        color: sel ? color : _A.textMuted,
+                    SizedBox(width: 6.w),
+                    Text(
+                      type,
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w600,
+                        color: sel ? color : savedddcolour.textSecondary,
                       ),
-                      SizedBox(height: 4.h),
-                      Text(
-                        type,
-                        style: TextStyle(
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                          color: sel ? color : _A.textSecondary,
-                        ),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             );
           }).toList(),
         ),
 
-        // 🔥 SHOW TEXTFIELD WHEN "Other" SELECTED
+        /// 🔥 Show input for "Other"
         if (categoryController.text == 'Other') ...[
           SizedBox(height: 12.h),
           _field(
@@ -1199,6 +1414,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     String label,
     String hint,
     IconData icon, {
+    bool enabled = true, // 👈 ADD THIS
     bool readOnly = false,
     TextInputType keyboard = TextInputType.text,
     String? Function(String?)? validator,
@@ -1211,27 +1427,30 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
-            color: _A.textSecondary,
+            color: savedddcolour.textSecondary,
           ),
         ),
         SizedBox(height: 6.h),
         Container(
           decoration: BoxDecoration(
-            color: _A.bg,
+            color: savedddcolour.bg,
             borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(color: _A.border),
+            border: Border.all(color: savedddcolour.border),
           ),
           child: TextFormField(
             controller: ctrl,
             readOnly: readOnly,
             keyboardType: keyboard,
-            style: TextStyle(fontSize: 14.sp, color: _A.textPrimary),
-            cursorColor: _A.violet,
+            style: TextStyle(fontSize: 14.sp, color: savedddcolour.textPrimary),
+            cursorColor: savedddcolour.violet,
             decoration: InputDecoration(
               border: InputBorder.none,
-              prefixIcon: Icon(icon, size: 18.sp, color: _A.violet),
+              prefixIcon: Icon(icon, size: 18.sp, color: savedddcolour.violet),
               hintText: hint,
-              hintStyle: TextStyle(color: _A.textMuted, fontSize: 13.sp),
+              hintStyle: TextStyle(
+                color: savedddcolour.textMuted,
+                fontSize: 13.sp,
+              ),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 12.w,
                 vertical: 14.h,
@@ -1253,37 +1472,41 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w600,
-            color: _A.textSecondary,
+            color: savedddcolour.textSecondary,
           ),
         ),
         SizedBox(height: 6.h),
         Container(
           decoration: BoxDecoration(
-            color: _A.bg,
+            color: savedddcolour.bg,
             borderRadius: BorderRadius.circular(12.r),
-            border: Border.all(color: _A.border),
+            border: Border.all(color: savedddcolour.border),
           ),
           child: TextFormField(
             controller: phoneNumberController,
             keyboardType: TextInputType.phone,
             maxLength: 10,
-            style: TextStyle(fontSize: 14.sp, color: _A.textPrimary),
-            cursorColor: _A.violet,
+            style: TextStyle(fontSize: 14.sp, color: savedddcolour.textPrimary),
+            enabled: _isEditable,
+            cursorColor: savedddcolour.violet,
             decoration: InputDecoration(
               border: InputBorder.none,
               prefixIcon: Icon(
                 Icons.phone_android_rounded,
                 size: 18.sp,
-                color: _A.violet,
+                color: savedddcolour.violet,
               ),
               prefixText: '+91  ',
               prefixStyle: TextStyle(
                 fontSize: 14.sp,
-                color: _A.textSecondary,
+                color: savedddcolour.textSecondary,
                 fontWeight: FontWeight.w600,
               ),
               hintText: '10-digit number',
-              hintStyle: TextStyle(color: _A.textMuted, fontSize: 13.sp),
+              hintStyle: TextStyle(
+                color: savedddcolour.textMuted,
+                fontSize: 13.sp,
+              ),
               contentPadding: EdgeInsets.symmetric(
                 horizontal: 12.w,
                 vertical: 14.h,
@@ -1292,8 +1515,9 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
             ),
             validator: (v) {
               if (v == null || v.isEmpty) return 'Required';
-              if (!RegExp(r'^[0-9]{10}$').hasMatch(v))
+              if (!RegExp(r'^[0-9]{10}$').hasMatch(v)) {
                 return 'Enter valid 10-digit number';
+              }
               return null;
             },
           ),
@@ -1306,8 +1530,8 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 20.h),
       decoration: BoxDecoration(
-        color: _A.surface,
-        border: Border(top: BorderSide(color: _A.border)),
+        color: savedddcolour.surface,
+        border: Border(top: BorderSide(color: savedddcolour.border)),
       ),
       child: SizedBox(
         width: double.infinity,
@@ -1315,13 +1539,13 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
         child: ElevatedButton(
           onPressed: _saveAddress,
           style: ElevatedButton.styleFrom(
-            backgroundColor: _A.violet,
+            backgroundColor: savedddcolour.violet,
             foregroundColor: Colors.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16.r),
             ),
-            shadowColor: _A.violet.withOpacity(0.3),
+            shadowColor: savedddcolour.violet.withOpacity(0.3),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -1350,6 +1574,7 @@ class _AddressFormScreenState extends State<AddressFormScreen> {
 // ═══════════════════════════════════════════════════════════════════════════════
 class GoogleMapsPage extends StatefulWidget {
   final Function(
+    String fullAddress,
     String city,
     String pincode,
     String state,
@@ -1371,7 +1596,6 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
     zoom: 14,
   );
 
-  String? _googleApiKey;
   LatLng _current = _init;
   bool _isLoading = false;
   bool _hasPermission = true;
@@ -1380,23 +1604,32 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
   void initState() {
     super.initState();
     _getCurrentLocation();
-    // _loadKey();
+    _loadKey();
   }
 
-  // Future<void> _loadKey() async {
-  //   _googleApiKey = await ApiKeyService.getApiKey();
-  // }
+  Future<void> _loadKey() async {}
 
   Future<void> _getCurrentLocation() async {
     final result = await LocationService.getCurrentLocationWithAddress();
+
+    if (!mounted) return; // ✅ VERY IMPORTANT
+
     if (result == null) {
       setState(() => _hasPermission = false);
       return;
     }
+
     setState(() => _hasPermission = true);
+
     final latLng = LatLng(result.latitude, result.longitude);
+
     _updateLocation(latLng);
-    mapController?.animateCamera(CameraUpdate.newLatLngZoom(latLng, 16));
+
+    if (mapController != null) {
+      mapController!.animateCamera(
+        CameraUpdate.newLatLngZoom(latLng, 16),
+      );
+    }
   }
 
   Future<void> _updateLocation(LatLng latLng) async {
@@ -1411,7 +1644,19 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
       );
       if (placemarks.isNotEmpty) {
         final p = placemarks.first;
+        final fullAddress = [
+          (p.street != null && p.street!.isNotEmpty)
+              ? p.street
+              : p.name, // street
+          p.subLocality, // area / colony
+          p.locality, // city
+          p.subAdministrativeArea,
+          p.administrativeArea, // state
+          p.postalCode, // pincode
+          p.country, // country
+        ].where((e) => e != null && e.isNotEmpty).join(', ');
         widget.onAddressSelected?.call(
+          fullAddress,
           p.locality ?? '',
           p.postalCode ?? '',
           p.administrativeArea ?? '',
@@ -1448,11 +1693,14 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading && mapController == null) {
+      return ShimmerBox(height: 280.h, width: double.infinity, radius: 16);
+    }
     return Container(
       height: 280.h,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(color: _A.border),
+        border: Border.all(color: savedddcolour.border),
       ),
       child: Stack(
         alignment: Alignment.center,
@@ -1501,11 +1749,18 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.search_rounded, color: _A.violet, size: 18.sp),
+                    Icon(
+                      Icons.search_rounded,
+                      color: savedddcolour.violet,
+                      size: 18.sp,
+                    ),
                     SizedBox(width: 10.w),
                     Text(
-                      'Search location...',
-                      style: TextStyle(color: _A.textMuted, fontSize: 13.sp),
+                      "Search for area, street name...",
+                      style: TextStyle(
+                        color: savedddcolour.textMuted,
+                        fontSize: 13.sp,
+                      ),
                     ),
                   ],
                 ),
@@ -1523,11 +1778,11 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                 width: 38.r,
                 height: 38.r,
                 decoration: BoxDecoration(
-                  color: _A.violet,
+                  color: savedddcolour.violet,
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
-                      color: _A.violet.withOpacity(0.3),
+                      color: savedddcolour.violet.withOpacity(0.3),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -1567,7 +1822,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                       height: 12.r,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: _A.violet,
+                        color: savedddcolour.violet,
                       ),
                     ),
                     SizedBox(width: 8.w),
@@ -1575,7 +1830,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                       'Getting address...',
                       style: TextStyle(
                         fontSize: 11.sp,
-                        color: _A.textSecondary,
+                        color: savedddcolour.textSecondary,
                       ),
                     ),
                   ],
@@ -1599,7 +1854,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                       Icon(
                         Icons.location_off_rounded,
                         size: 48.sp,
-                        color: _A.textMuted,
+                        color: savedddcolour.textMuted,
                       ),
                       SizedBox(height: 12.h),
                       Text(
@@ -1607,7 +1862,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
-                          color: _A.textPrimary,
+                          color: savedddcolour.textPrimary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -1616,7 +1871,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                         'Enable location to pin your address accurately.',
                         style: TextStyle(
                           fontSize: 12.sp,
-                          color: _A.textSecondary,
+                          color: savedddcolour.textSecondary,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -1627,7 +1882,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                             child: OutlinedButton(
                               onPressed: () => Navigator.pop(context),
                               style: OutlinedButton.styleFrom(
-                                side: BorderSide(color: _A.border),
+                                side: BorderSide(color: savedddcolour.border),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10.r),
                                 ),
@@ -1635,7 +1890,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                               child: Text(
                                 'Skip',
                                 style: TextStyle(
-                                  color: _A.textSecondary,
+                                  color: savedddcolour.textSecondary,
                                   fontSize: 13.sp,
                                 ),
                               ),
@@ -1647,7 +1902,7 @@ class _GoogleMapsPageState extends State<GoogleMapsPage> {
                               onPressed: () async =>
                                   Geolocator.openAppSettings(),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: _A.violet,
+                                backgroundColor: savedddcolour.violet,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10.r),

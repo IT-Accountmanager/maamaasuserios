@@ -1,21 +1,20 @@
-
-import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../../Models/food/favorites_model.dart';
 import '../../Services/Auth_service/food_authservice.dart';
-import '../../widgets/widgets/food/cart_button.dart';
 import '../../widgets/widgets/food/favoritesbutton_1.dart';
+import '../Food&beverages/Menu/cart_button.dart';
+import '../../Models/food/favorites_model.dart';
+import 'package:flutter/material.dart';
 
 class Favorites extends StatefulWidget {
   const Favorites({super.key});
 
   @override
+  // ignore: library_private_types_in_public_api
   _FavoritesState createState() => _FavoritesState();
 }
 
 class _FavoritesState extends State<Favorites> {
-  int? userId;
+  // int? userId;
   List<FavoriteDish> favoriteDishes = [];
   bool isLoading = true;
 
@@ -44,19 +43,15 @@ class _FavoritesState extends State<Favorites> {
   );
 
   Future<void> _loadFavorites() async {
-    final prefs = await SharedPreferences.getInstance();
-    userId = prefs.getInt('userId');
-    if (userId != null) {
-      try {
-        final fetched = await food_Authservice.getFavoritesByUserId();
-        setState(() {
-          favoriteDishes = fetched;
-          isLoading = false;
-        });
-      } catch (e) {
-        setState(() => isLoading = false);
-        debugPrint("Error: $e");
-      }
+    try {
+      final fetched = await food_Authservice.getFavoritesByUserId();
+      setState(() {
+        favoriteDishes = fetched;
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() => isLoading = false);
+      debugPrint("Error: $e");
     }
   }
 
@@ -93,24 +88,6 @@ class _FavoritesState extends State<Favorites> {
           ),
         ),
         centerTitle: true,
-        // actions: [
-        //   Container(
-        //     margin: EdgeInsets.all(8.w),
-        //     decoration: BoxDecoration(
-        //       shape: BoxShape.circle,
-        //       border: Border.all(color: Colors.black12),
-        //     ),
-        //     child: IconButton(
-        //       padding: EdgeInsets.zero,
-        //       icon: Icon(
-        //         Icons.search_rounded,
-        //         size: 18.sp,
-        //         color: const Color(0xFF1A1D2E),
-        //       ),
-        //       onPressed: () {},
-        //     ),
-        //   ),
-        // ],
       ),
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
@@ -130,15 +107,20 @@ class _FavoritesState extends State<Favorites> {
                         delegate: SliverChildBuilderDelegate((context, index) {
                           final dish = favoriteDishes[index];
                           return ModernDishCard(
+                            key: ValueKey(dish.favId), // ✅ ADD THIS
                             imageWidget: _buildImage(dish.dishImage),
                             name: dish.dishName ?? '',
                             price: '₹${dish.price}',
                             effectivePrice: '₹${dish.effectivePrice}',
                             favoriteButton: FavoriteButton1(
                               favId: dish.favId,
-                              onFavoriteToggled: () => setState(
-                                () => favoriteDishes.removeAt(index),
-                              ),
+                              onFavoriteToggled: () {
+                                setState(() {
+                                  favoriteDishes.removeWhere(
+                                    (d) => d.favId == dish.favId,
+                                  );
+                                });
+                              },
                             ),
                             cartButton: CartButton(
                               dishId: dish.dishId ?? 0,
@@ -215,6 +197,7 @@ class ModernDishCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16.r),
+          // ignore: deprecated_member_use
           border: Border.all(color: Colors.black.withOpacity(0.08)),
         ),
         child: Stack(
@@ -286,6 +269,7 @@ class ModernDishCard extends StatelessWidget {
                   shape: BoxShape.circle,
                   boxShadow: [
                     BoxShadow(
+                      // ignore: deprecated_member_use
                       color: Colors.black.withOpacity(0.12),
                       blurRadius: 6,
                     ),

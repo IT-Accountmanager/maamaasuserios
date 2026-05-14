@@ -1,7 +1,6 @@
-// ignore_for_file: deprecated_member_use
 import 'package:flutter/services.dart';
-import 'package:maamaas/Services/App_color_service/app_colours.dart';
 import 'package:maamaas/Services/Auth_service/guest_Authservice.dart';
+import 'package:maamaas/Services/scaffoldmessenger/messenger.dart';
 import 'package:maamaas/screens/Food&beverages/RestaurentsScreen/RestaurentsHelper.dart';
 import '../../../Models/food/food_categries_model.dart';
 import '../../../Models/food/restaurent_banner_model.dart';
@@ -11,11 +10,11 @@ import 'package:in_app_update/in_app_update.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
+import '../../../Services/App_color_service/app_colours.dart';
 import '../../../Services/Auth_service/Subscription_authservice.dart';
 import '../../../Services/Auth_service/food_authservice.dart';
 import '../../../Services/Auth_service/promotion_services_Authservice.dart';
 import '../../../Services/googleservices/Location_servces.dart';
-import '../../../widgets/widgets/couponcards.dart';
 import '../../Catering&Services/Caterings.dart';
 import '../../screens/advertisements/Advideo.dart';
 import '../../screens/advertisements/banneradvertisement.dart';
@@ -25,7 +24,7 @@ import '../../skeleton/Restaurents_screen.dart';
 import '../Menu/menu_screen.dart';
 import '../distancehelpermethod.dart';
 
-class _T {
+class restaurentsnewcolour {
   static const primary = Color(0xFFE23744);
   static const primaryLight = Color(0xFFFFECED);
   static const green = Color(0xFF1BA672);
@@ -43,6 +42,7 @@ class Restaurents extends StatefulWidget {
   const Restaurents({super.key, required this.scrollController});
 
   @override
+  // ignore: library_private_types_in_public_api
   _RestaurentsState createState() => _RestaurentsState();
 }
 
@@ -57,6 +57,7 @@ class _RestaurentsState extends State<Restaurents> {
   bool isCategoriesLoading = true;
   int selectedCategoryIndex = 0;
   List<int>? selectedCategoryVendorIds;
+  String? selectedCategoryName;
   String searchText = '';
   Timer? _debounce;
   bool _isLoggedIn = false;
@@ -68,11 +69,15 @@ class _RestaurentsState extends State<Restaurents> {
   final ValueNotifier<String?> selectedOrderTypeNotifier = ValueNotifier(null);
 
   final GlobalKey _orderTypeKey = GlobalKey();
+  bool _hasShownLocationDialog = false;
+
+  int _refreshKey = 0;
+  String? _locationCategory;
 
   // ── Banner height ──────────────────────────────────────────────────────────
   double get _bannerHeight {
     final h = MediaQuery.of(context).size.height;
-    return (h * 0.60).clamp(200.0, 300.0);
+    return (h * 0.70).clamp(250.0, 350.0);
   }
 
   // ── Lifecycle ──────────────────────────────────────────────────────────────
@@ -87,7 +92,9 @@ class _RestaurentsState extends State<Restaurents> {
         _loadGuestLocation();
       }
     });
-    if (kReleaseMode) _checkForUpdate();
+    if (kReleaseMode) {
+      _checkForUpdate();
+    }
     _fetchCategories();
     _checkLogin();
     _loadAds();
@@ -145,17 +152,55 @@ class _RestaurentsState extends State<Restaurents> {
     }
   }
 
-  void _loadLocationFromAPI() async {
-    final loc = await subscription_AuthService.fetchCurrentLocation();
-    if (!mounted) return;
-    if (loc != null) {
-      setState(() => _currentLocation = loc.address);
-    } else {
-      setState(() => _currentLocation = 'Fetching location...');
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _showUpdateLocationDialog(),
-      );
+  Future<void> _loadLocationFromAPI() async {
+    try {
+      final loc = await subscription_AuthService.fetchCurrentLocation();
+
+      if (!mounted) return;
+
+      print("📍 RAW LOC: $loc");
+      print("📍 ADDRESS CHECK: ${loc?.address}");
+      print("📍 VALID: ${loc?.address.trim().isNotEmpty}");
+
+      // ✅ VALID LOCATION CHECK
+      final isValidLocation = loc != null && loc.address.trim().isNotEmpty;
+
+      if (isValidLocation) {
+        setState(() {
+          _currentLocation = loc.address;
+          _locationCategory = loc.category;
+        });
+
+        // ✅ Reset dialog flag (important if user later deletes address)
+        _hasShownLocationDialog = false;
+      } else {
+        _handleInvalidLocation();
+      }
+    } catch (e) {
+      debugPrint("❌ Location API Error: $e");
+      if (!mounted) return;
+
+      _handleInvalidLocation();
     }
+  }
+
+  void _handleInvalidLocation() {
+    // ❌ Don't immediately show popup
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+
+      if (_currentLocation == 'Fetching location...') {
+        if (!_hasShownLocationDialog) {
+          _hasShownLocationDialog = true;
+
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              _showUpdateLocationDialog();
+            }
+          });
+        }
+      }
+    });
   }
 
   void _showUpdateLocationDialog() {
@@ -184,7 +229,7 @@ class _RestaurentsState extends State<Restaurents> {
               _changeLocation();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: _T.primary,
+              backgroundColor: restaurentsnewcolour.primary,
               foregroundColor: Colors.white,
             ),
             child: const Text('Update Location'),
@@ -199,14 +244,17 @@ class _RestaurentsState extends State<Restaurents> {
       context,
       MaterialPageRoute(
         builder: (_) => SavedAddress(
-          onAddressSelected: (address) {
+          onAddressSelected: (address) async {
             setState(() {
-              _currentLocation =
-                  '${address.city}, ${address.state} - ${address.pincode}';
+              // _currentLocation =
+              //     '${address.},${address.city}, ${address.state} - ${address.pincode}';
+              // _locationCategory = address.category;
+              _currentLocation = address.fullAddress;
 
               print("Category: ${address.category}");
-              print("Full Address: ${address.fullAddress}");
             });
+            _hasShownLocationDialog = false;
+            await _refreshAll();
           },
         ),
       ),
@@ -217,7 +265,7 @@ class _RestaurentsState extends State<Restaurents> {
   Future<void> _fetchCategories() async {
     setState(() => isCategoriesLoading = true);
     try {
-      final res = await Authservice().fetchFoodCategories();
+      final res = await Authservice.fetchFoodCategories();
       if (!mounted) return;
       setState(() {
         categories = res;
@@ -238,8 +286,6 @@ class _RestaurentsState extends State<Restaurents> {
       final filtered = result
           .where(
             (c) =>
-                c.status == Status.ACTIVE &&
-                c.approvalStatus == ApprovalStatus.APPROVED &&
                 c.addDisplayPosition == AddDisplayPosition.HOMEPAGE_BANNER &&
                 c.medium == Medium.APP,
           )
@@ -251,8 +297,26 @@ class _RestaurentsState extends State<Restaurents> {
   }
 
   Future<void> _refreshAll() async {
-    await Future.wait([_fetchCategories(), _loadAds()]);
-    if (mounted) setState(() {});
+    debugPrint("🔄 _refreshAll() STARTED");
+
+    try {
+      await Future.wait([_fetchCategories(), _loadAds()]);
+
+      debugPrint("✅ APIs completed successfully");
+    } catch (e) {
+      debugPrint("❌ Error in _refreshAll(): $e");
+    }
+
+    if (mounted) {
+      setState(() {
+        _refreshKey++;
+      });
+      debugPrint("🔁 UI refreshed, refreshKey: $_refreshKey");
+    } else {
+      debugPrint("⚠️ Widget not mounted, skipping setState");
+    }
+
+    debugPrint("🏁 _refreshAll() FINISHED");
   }
 
   // ── Update ─────────────────────────────────────────────────────────────────
@@ -290,33 +354,53 @@ class _RestaurentsState extends State<Restaurents> {
 
     final mapped = RestaurentsHelper.typeMapping[normalized];
 
-    debugPrint("🧠 UI Type: '$raw'");
-    debugPrint("🔁 Normalized: '$normalized'");
     debugPrint("📦 API Type: $mapped");
 
     return mapped;
   }
 
-  // Future<void> _handleOrderTypeSelection(String type) async {
-  //   setState(() => selectedOrderType = type);
-  //   selectedOrderTypeNotifier.value = type;
-  //   if (type == 'catering') return;
-  //   final api = _getApiOrderType();
-  //   if (api != null) await food_Authservice.createCart(api);
-  // }
-
   Future<void> _handleOrderTypeSelection(String type) async {
     final cleanType = type.toLowerCase().trim();
 
-    setState(() => selectedOrderType = cleanType);
-    selectedOrderTypeNotifier.value = cleanType;
+    /// ✅ 👉 HANDLE CATERING LOCALLY
+    if (cleanType == "catering") {
+      if (!mounted) return;
 
-    final api = _getApiOrderType();
+      setState(() {
+        selectedOrderType = cleanType;
+      });
 
-    if (api != null) {
-      await food_Authservice.createCart(api);
-    } else {
+      selectedOrderTypeNotifier.value = cleanType;
+
+      print("🎯 Catering selected → No API call");
+      return; // 🚫 STOP HERE
+    }
+
+    /// ✅ OTHER TYPES → CALL API
+    final api = RestaurentsHelper.typeMapping[cleanType];
+
+    if (api == null) {
       debugPrint("❌ Mapping failed for: $cleanType");
+      return;
+    }
+
+    print("🚀 Trying to create cart for: $cleanType");
+
+    final result = await food_Authservice.createCart(api);
+
+    if (result["success"] == true) {
+      if (!mounted) return;
+
+      setState(() {
+        selectedOrderType = cleanType;
+      });
+
+      selectedOrderTypeNotifier.value = cleanType;
+    } else {
+      final message = result["message"] ?? "Something went wrong";
+
+      if (!mounted) return;
+      AppAlert.error(context, message);
     }
   }
 
@@ -360,13 +444,13 @@ class _RestaurentsState extends State<Restaurents> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // backgroundColor: _T.bg,
+      // backgroundColor: restaurentsnewcolour.bg,
       backgroundColor: Colors.white,
       extendBodyBehindAppBar: false,
       body: RefreshIndicator(
         strokeWidth: 2,
-        color: _T.primary,
-        backgroundColor: _T.surface,
+        color: restaurentsnewcolour.primary,
+        backgroundColor: restaurentsnewcolour.surface,
         onRefresh: _refreshAll,
         child: Stack(
           children: [
@@ -382,12 +466,19 @@ class _RestaurentsState extends State<Restaurents> {
                   scrolledUnderElevation: 0,
 
                   backgroundColor: _isBannerCollapsed
-                      ? _T.surface
+                      ? restaurentsnewcolour.surface
                       : Colors.transparent,
 
                   systemOverlayStyle: _isBannerCollapsed
                       ? SystemUiOverlayStyle.dark
                       : SystemUiOverlayStyle.light,
+                  // leading: _isBannerCollapsed
+                  //     ? IconButton(
+                  //         icon: const Icon(Icons.arrow_back_ios),
+                  //         color: Colors.black,
+                  //         onPressed: () => Navigator.pop(context),
+                  //       )
+                  //     : null,
                   automaticallyImplyLeading: false,
 
                   title: _isBannerCollapsed ? _buildCollapsedBar() : null,
@@ -398,34 +489,35 @@ class _RestaurentsState extends State<Restaurents> {
                 ),
 
                 // ── 2. Sticky search bar ────────────────────────────────
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _StickyDelegate(
-                    height: 76.h, // ✅ FIXED
-                    child: Container(
-                      color: _T.surface,
-                      child: Column(
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 16.w,
-                              vertical: 10.h,
+                if (selectedOrderType != 'catering')
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _StickyDelegate(
+                      height: 76.h, // ✅ FIXED
+                      child: Container(
+                        color: restaurentsnewcolour.surface,
+                        child: Column(
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 16.w,
+                                vertical: 10.h,
+                              ),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: _SearchBar(onChanged: _onSearchChanged),
+                              ),
                             ),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: _SearchBar(onChanged: _onSearchChanged),
-                            ),
-                          ),
-                          // Divider(height: 1, color: _T.border),
-                        ],
+                            // Divider(height: 1, color: restaurentsnewcolour.border),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
                 // SliverToBoxAdapter(child: SizedBox(height: 8.h)),
 
                 // ── 3. Coupon offers ────────────────────────────────────
-                SliverToBoxAdapter(child: CouponsOffersSection()),
+                // SliverToBoxAdapter(child: CouponsOffersSection()),
 
                 // SliverToBoxAdapter(child: SizedBox(height: 8.h)),
 
@@ -433,32 +525,33 @@ class _RestaurentsState extends State<Restaurents> {
                 // SliverToBoxAdapter(child: _Divider()),
 
                 // ── 5. Food categories ──────────────────────────────────
-                SliverPersistentHeader(
-                  pinned: true,
-                  delegate: _StickyDelegate(
-                    height: 100.h,
-                    child: Container(
-                      color: _T.surface,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: EdgeInsets.fromLTRB(16.w, 12.h, 0, 8.h),
-                            child: Text(
-                              "What's on your mind?",
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w700,
-                                color: _T.text,
+                if (selectedOrderType != 'catering')
+                  SliverPersistentHeader(
+                    pinned: true,
+                    delegate: _StickyDelegate(
+                      height: 120.h,
+                      child: Container(
+                        color: restaurentsnewcolour.surface,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Padding(
+                              padding: EdgeInsets.fromLTRB(16.w, 10.h, 0, 6.h),
+                              child: Text(
+                                "What's on your mind?",
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w700,
+                                  color: restaurentsnewcolour.text,
+                                ),
                               ),
                             ),
-                          ),
-                          Expanded(child: _buildFoodCategories()),
-                        ],
+                            Expanded(child: _buildFoodCategories()),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ),
 
                 // SliverToBoxAdapter(child: _Divider()),
 
@@ -469,7 +562,7 @@ class _RestaurentsState extends State<Restaurents> {
                   delegate: _StickyDelegate(
                     height: _showOrderTypeHint ? 88.h : 62.h,
                     child: Container(
-                      color: _T.surface,
+                      color: restaurentsnewcolour.surface,
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -489,14 +582,14 @@ class _RestaurentsState extends State<Restaurents> {
                                 child: Text(
                                   '👆 Please select an order type',
                                   style: TextStyle(
-                                    fontSize: 12.sp,
+                                    fontSize: 16.sp,
                                     color: Colors.red.shade600,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
                             ),
-                          // Divider(height: 1, color: _T.border),
+                          // Divider(height: 1, color: restaurentsnewcolour.border),
                         ],
                       ),
                     ),
@@ -509,7 +602,7 @@ class _RestaurentsState extends State<Restaurents> {
                 //   delegate: _StickyDelegate(
                 //     height: 50.h,
                 //     child: Container(
-                //       color: _T.surface,
+                //       color: restaurentsnewcolour.surface,
                 //       child: _buildFilterChips(),
                 //     ),
                 //   ),
@@ -521,24 +614,26 @@ class _RestaurentsState extends State<Restaurents> {
                 // SliverToBoxAdapter(child: _buildOfferStrip()),
 
                 // ── 9. Restaurant list header ───────────────────────────
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 4.h),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          'Restaurants Near You',
-                          style: TextStyle(
-                            fontSize: 18.sp,
-                            fontWeight: FontWeight.w700,
-                            color: _T.text,
+                if (selectedOrderType != 'catering')
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.fromLTRB(16.w, 20.h, 16.w, 4.h),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Restaurants Near You',
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w700,
+                              color: restaurentsnewcolour.text,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
+                SliverToBoxAdapter(child: SizedBox(height: 4.h)),
 
                 // ── 10. Restaurant cards ────────────────────────────────
                 SliverToBoxAdapter(child: _buildRestaurantList()),
@@ -625,6 +720,7 @@ class _RestaurentsState extends State<Restaurents> {
                           width: 36.w,
                           height: 36.w,
                           decoration: BoxDecoration(
+                            // ignore: deprecated_member_use
                             color: Colors.white.withOpacity(0.2),
                             shape: BoxShape.circle,
                           ),
@@ -676,12 +772,15 @@ class _RestaurentsState extends State<Restaurents> {
             width: 36.w,
             height: 36.w,
             decoration: BoxDecoration(
-              color: _T.primary.withOpacity(0.1), // better visibility
+              // ignore: deprecated_member_use
+              color: restaurentsnewcolour.primary.withOpacity(
+                0.1,
+              ), // better visibility
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.notifications_none_rounded,
-              color: _T.primary,
+              color: restaurentsnewcolour.primary,
               size: 20,
             ),
           ),
@@ -699,34 +798,46 @@ class _RestaurentsState extends State<Restaurents> {
         : _buildGuestAppBar(isDark: isDark, isExpanded: isExpanded);
   }
 
+  IconData _getCategoryIcon() {
+    final cat = (_locationCategory ?? '').toLowerCase();
+
+    switch (cat) {
+      case 'home':
+        return Icons.home_rounded;
+      case 'office':
+        return Icons.work_rounded;
+      case 'others':
+        return Icons.work_rounded;
+      default:
+        return Icons.location_on_rounded;
+    }
+  }
+
   Widget _buildAppBarContent({required bool isDark, required bool isExpanded}) {
-    final color = isDark ? _T.text : Colors.white;
-    final subColor = isDark ? _T.textMuted : Colors.white70;
+    final color = isDark ? restaurentsnewcolour.text : Colors.white;
 
     return GestureDetector(
       onTap: _changeLocation,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            Icons.location_on_rounded,
-            color: color,
-            size: isExpanded ? 18 : 16,
-          ),
+          Icon(_getCategoryIcon(), color: color, size: isExpanded ? 18 : 16),
           SizedBox(width: isExpanded ? 6.w : 4.w),
 
           Expanded(
-            child:
-                // Column(
-                //   crossAxisAlignment: CrossAxisAlignment.start,
-                //   mainAxisSize: MainAxisSize.min,
-                //   children: [
-                // /// 👇 Show only in expanded (Hero)
-                // if (isExpanded)
-                //   Text(
-                //     'Delivering to',
-                //     style: TextStyle(fontSize: 10.sp, color: subColor),
-                //   ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                /// 👇 Show only in expanded (Hero)
+                if (isExpanded)
+                  Text(
+                    (_locationCategory ?? 'Delivering to').replaceFirstMapped(
+                      RegExp(r'^[a-z]'),
+                      (m) => m.group(0)!.toUpperCase(),
+                    ),
+                    style: TextStyle(fontSize: 10.sp, color: Colors.grey),
+                  ),
                 Text(
                   _currentLocation,
                   maxLines: 1,
@@ -737,8 +848,8 @@ class _RestaurentsState extends State<Restaurents> {
                     color: color,
                   ),
                 ),
-            //   ],
-            // ),
+              ],
+            ),
           ),
 
           Icon(
@@ -752,8 +863,8 @@ class _RestaurentsState extends State<Restaurents> {
   }
 
   Widget _buildGuestAppBar({required bool isDark, required bool isExpanded}) {
-    final color = isDark ? _T.text : Colors.white;
-    final subColor = isDark ? _T.textMuted : Colors.white70;
+    final color = isDark ? restaurentsnewcolour.text : Colors.white;
+    final subColor = isDark ? restaurentsnewcolour.textMuted : Colors.white70;
 
     return GestureDetector(
       onTap: () {
@@ -780,6 +891,11 @@ class _RestaurentsState extends State<Restaurents> {
           if (_isGuestLocationLoading)
             Row(
               children: [
+                Icon(
+                  Icons.location_on_rounded,
+                  color: color,
+                  size: isExpanded ? 18 : 16,
+                ),
                 SizedBox(
                   width: isExpanded ? 14.w : 12.w,
                   height: isExpanded ? 14.w : 12.w,
@@ -816,14 +932,6 @@ class _RestaurentsState extends State<Restaurents> {
                     ),
                   ),
                 ),
-
-                SizedBox(width: 4.w),
-
-                Icon(
-                  Icons.location_on_rounded,
-                  color: color,
-                  size: isExpanded ? 18 : 16,
-                ),
               ],
             ),
         ],
@@ -841,7 +949,10 @@ class _RestaurentsState extends State<Restaurents> {
       return Center(
         child: Text(
           'No categories available',
-          style: TextStyle(fontSize: 12.sp, color: _T.textMuted),
+          style: TextStyle(
+            fontSize: 12.sp,
+            color: restaurentsnewcolour.textMuted,
+          ),
         ),
       );
     }
@@ -852,7 +963,7 @@ class _RestaurentsState extends State<Restaurents> {
 
     return ListView.separated(
       scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.symmetric(horizontal: 16.w),
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
       itemCount: visibleCount + 1 + (hasMore ? 1 : 0),
       separatorBuilder: (_, __) => SizedBox(width: 14.w),
       itemBuilder: (context, index) {
@@ -869,7 +980,7 @@ class _RestaurentsState extends State<Restaurents> {
             child: const Icon(
               Icons.grid_view_rounded,
               size: 22,
-              color: _T.textMuted,
+              color: restaurentsnewcolour.textMuted,
             ),
           );
         }
@@ -883,7 +994,9 @@ class _RestaurentsState extends State<Restaurents> {
               ? Icon(
                   Icons.grid_view_rounded,
                   size: 22,
-                  color: isSelected ? AppColors.primary : _T.textMuted,
+                  color: isSelected
+                      ? AppColors.primary
+                      : restaurentsnewcolour.textMuted,
                 )
               : (item!.image != null
                     ? Image.network(
@@ -896,6 +1009,7 @@ class _RestaurentsState extends State<Restaurents> {
           onTap: () => setState(() {
             selectedCategoryIndex = index;
             selectedCategoryVendorIds = isAll ? null : item!.vendorIds;
+            selectedCategoryName = isAll ? null : item!.name;
           }),
         );
       },
@@ -904,7 +1018,7 @@ class _RestaurentsState extends State<Restaurents> {
 
   void _showAllCategoriesBottomSheet() {
     showModalBottomSheet(
-      backgroundColor: _T.surface,
+      backgroundColor: restaurentsnewcolour.surface,
       context: context,
       isScrollControlled: true,
       shape: RoundedRectangleBorder(
@@ -937,10 +1051,14 @@ class _RestaurentsState extends State<Restaurents> {
                         padding: EdgeInsets.all(6.w),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          // color: _T.bg,
+                          // color: restaurentsnewcolour.bg,
                           color: Colors.white,
                         ),
-                        child: Icon(Icons.close, size: 20.sp, color: _T.text),
+                        child: Icon(
+                          Icons.close,
+                          size: 20.sp,
+                          color: restaurentsnewcolour.text,
+                        ),
                       ),
                     ),
                   ],
@@ -964,6 +1082,7 @@ class _RestaurentsState extends State<Restaurents> {
                             selectedCategoryIndex =
                                 categories.indexOf(item) + 1;
                             selectedCategoryVendorIds = item.vendorIds;
+                            selectedCategoryName = item.name;
                           });
                         },
                         child: Column(
@@ -973,7 +1092,7 @@ class _RestaurentsState extends State<Restaurents> {
                               height: 56.h,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: _T.bg,
+                                color: restaurentsnewcolour.bg,
                               ),
                               child: ClipOval(
                                 child: item.image != null
@@ -1021,12 +1140,7 @@ class _RestaurentsState extends State<Restaurents> {
       builder: (_, selected, __) {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          decoration: _highlightOrderTabs
-              ? BoxDecoration(
-                  border: Border.all(color: Colors.red, width: 1.5),
-                  borderRadius: BorderRadius.circular(12.r),
-                )
-              : null,
+
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
@@ -1045,16 +1159,20 @@ class _RestaurentsState extends State<Restaurents> {
                       vertical: 10.h,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primary : _T.surface,
+                      // color: isSelected ? AppColors.primary : restaurentsnewcolour.surface,
+                      color: isSelected ? Colors.green : AppColors.primary,
+
                       borderRadius: BorderRadius.circular(10.r),
-                      border: Border.all(
-                        color: isSelected ? AppColors.primary : _T.border,
-                        width: isSelected ? 0 : 1.5,
-                      ),
+                      // border: Border.all(
+                      //   color: isSelected ? AppColors.primary : Colors.black,
+                      //   width: isSelected ? 0 : 1.5,
+                      // ),
                       boxShadow: isSelected
                           ? [
                               BoxShadow(
-                                color: _T.primary.withOpacity(0.28),
+                                color: restaurentsnewcolour.green.withOpacity(
+                                  0.28,
+                                ),
                                 blurRadius: 12,
                                 offset: const Offset(0, 4),
                               ),
@@ -1067,15 +1185,15 @@ class _RestaurentsState extends State<Restaurents> {
                         Icon(
                           tab['icon'] as IconData,
                           size: 16.sp,
-                          color: isSelected ? Colors.white : _T.textMuted,
+                          color: isSelected ? Colors.white : Colors.white,
                         ),
                         SizedBox(width: 6.w),
                         Text(
                           tab['label'] as String,
                           style: TextStyle(
                             fontSize: 13.sp,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected ? Colors.white : _T.textMuted,
+                            fontWeight: FontWeight.bold,
+                            color: isSelected ? Colors.white : Colors.white,
                           ),
                         ),
                       ],
@@ -1090,7 +1208,7 @@ class _RestaurentsState extends State<Restaurents> {
     );
   }
 
-  // ══════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════_handleOrderTypeSelection═══════════════════════════════════════
   // FILTER CHIPS
   // ══════════════════════════════════════════════════════════════════════════
 
@@ -1112,10 +1230,14 @@ class _RestaurentsState extends State<Restaurents> {
             duration: const Duration(milliseconds: 180),
             padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
             decoration: BoxDecoration(
-              color: isSelected ? _T.text : _T.surface,
+              color: isSelected
+                  ? restaurentsnewcolour.text
+                  : restaurentsnewcolour.surface,
               borderRadius: BorderRadius.circular(8.r),
               border: Border.all(
-                color: isSelected ? _T.text : _T.border,
+                color: isSelected
+                    ? restaurentsnewcolour.text
+                    : restaurentsnewcolour.border,
                 width: 1.5,
               ),
             ),
@@ -1125,7 +1247,9 @@ class _RestaurentsState extends State<Restaurents> {
                 Icon(
                   f['icon'] as IconData,
                   size: 14.sp,
-                  color: isSelected ? Colors.white : _T.textMuted,
+                  color: isSelected
+                      ? Colors.white
+                      : restaurentsnewcolour.textMuted,
                 ),
                 SizedBox(width: 5.w),
                 Text(
@@ -1133,7 +1257,9 @@ class _RestaurentsState extends State<Restaurents> {
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w600,
-                    color: isSelected ? Colors.white : _T.textMuted,
+                    color: isSelected
+                        ? Colors.white
+                        : restaurentsnewcolour.textMuted,
                   ),
                 ),
               ],
@@ -1201,12 +1327,13 @@ class _RestaurentsState extends State<Restaurents> {
           ? CateringsPage(key: const ValueKey('catering'))
           : NearbyRestaurentBannersWidget(
               key: ValueKey(
-                '${_getApiOrderType()}-${selectedCategoryVendorIds?.join(',')}-$searchText',
+                '${_getApiOrderType()}-${selectedCategoryVendorIds?.join(',')}-$searchText-$_refreshKey',
               ),
               orderType: _getApiOrderType(),
               categoryVendorIds: selectedCategoryVendorIds,
               searchQuery: searchText,
               onOrderTypeRequired: _focusOrderTypeSelection,
+              selectedCategoryName: selectedCategoryName,
             ),
     );
   }
@@ -1215,7 +1342,7 @@ class _RestaurentsState extends State<Restaurents> {
   Widget _buildUpdateBanner() {
     return Container(
       decoration: BoxDecoration(
-        color: _T.surface,
+        color: restaurentsnewcolour.surface,
         borderRadius: BorderRadius.circular(16.r),
         boxShadow: [
           BoxShadow(
@@ -1224,7 +1351,7 @@ class _RestaurentsState extends State<Restaurents> {
             offset: const Offset(0, 4),
           ),
         ],
-        border: Border.all(color: _T.border),
+        border: Border.all(color: restaurentsnewcolour.border),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1259,7 +1386,7 @@ class _RestaurentsState extends State<Restaurents> {
               ],
             ),
           ),
-          Divider(height: 1, color: _T.border),
+          Divider(height: 1, color: restaurentsnewcolour.border),
           TextButton(
             onPressed: _startFlexibleUpdate,
             style: TextButton.styleFrom(
@@ -1302,7 +1429,7 @@ class _RestaurentsState extends State<Restaurents> {
         heightFactor: 0.92,
         child: Container(
           decoration: BoxDecoration(
-            color: _T.surface,
+            color: restaurentsnewcolour.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
           ),
           child: const FilterBottomSheet(),
@@ -1344,7 +1471,9 @@ class _CategoryItem extends StatelessWidget {
             height: dia,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: isSelected ? _T.primaryLight : _T.bg,
+              color: isSelected
+                  ? restaurentsnewcolour.primaryLight
+                  : restaurentsnewcolour.bg,
               border: isSelected
                   ? Border.all(color: AppColors.primary, width: 2)
                   : null,
@@ -1362,7 +1491,9 @@ class _CategoryItem extends StatelessWidget {
               style: TextStyle(
                 fontSize: 10.sp,
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                color: isSelected ? AppColors.primary : _T.textMuted,
+                color: isSelected
+                    ? AppColors.primary
+                    : restaurentsnewcolour.textMuted,
               ),
             ),
           ),
@@ -1390,45 +1521,57 @@ class _SearchBar extends StatelessWidget {
         textInputAction: TextInputAction.search,
         style: TextStyle(
           fontSize: 14.sp,
-          color: _T.text,
+          color: restaurentsnewcolour.text,
           fontWeight: FontWeight.w500,
         ),
-        cursorColor: _T.primary,
+        cursorColor: restaurentsnewcolour.primary,
 
         decoration: InputDecoration(
           hintText: 'Search restaurants, cuisines...',
 
           // ✅ Makes it look like a container
           filled: true,
-          fillColor: _T.bg,
+          fillColor: restaurentsnewcolour.bg,
 
           // ✅ Rounded border like container
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12.r),
-            borderSide: BorderSide(color: _T.border, width: 1.5),
+            borderSide: BorderSide(
+              color: restaurentsnewcolour.border,
+              width: 1.5,
+            ),
           ),
 
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12.r),
-            borderSide: BorderSide(color: _T.border, width: 1.5),
+            borderSide: BorderSide(
+              color: restaurentsnewcolour.border,
+              width: 1.5,
+            ),
           ),
 
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12.r),
-            borderSide: BorderSide(color: _T.primary, width: 1.5),
+            borderSide: BorderSide(
+              color: restaurentsnewcolour.primary,
+              width: 1.5,
+            ),
           ),
 
           // ✅ Icon inside field
           prefixIcon: Icon(
             Icons.search_rounded,
-            color: _T.textLight,
+            color: restaurentsnewcolour.textLight,
             size: 20.sp,
           ),
 
           // spacing fix
           contentPadding: EdgeInsets.symmetric(vertical: 0),
 
-          hintStyle: TextStyle(color: _T.textLight, fontSize: 13.sp),
+          hintStyle: TextStyle(
+            color: restaurentsnewcolour.textLight,
+            fontSize: 13.sp,
+          ),
         ),
       ),
     );
@@ -1443,6 +1586,7 @@ class NearbyRestaurentBannersWidget extends StatefulWidget {
   final List<int>? categoryVendorIds;
   final String? searchQuery;
   final VoidCallback? onOrderTypeRequired;
+  final String? selectedCategoryName;
 
   const NearbyRestaurentBannersWidget({
     super.key,
@@ -1450,6 +1594,7 @@ class NearbyRestaurentBannersWidget extends StatefulWidget {
     this.categoryVendorIds,
     this.searchQuery,
     this.onOrderTypeRequired,
+    this.selectedCategoryName,
   });
 
   @override
@@ -1464,7 +1609,7 @@ class _NearbyRestaurentBannersWidgetState
   @override
   void initState() {
     super.initState();
-    _future = Authservice().fetchnearbyresturents();
+    _future = Authservice.fetchnearbyresturents();
   }
 
   @override
@@ -1511,6 +1656,7 @@ class _NearbyRestaurentBannersWidgetState
             banner: filtered[i],
             orderType: widget.orderType,
             onOrderTypeRequired: widget.onOrderTypeRequired,
+            selectedCategoryName: widget.selectedCategoryName,
           ),
         );
       },
@@ -1524,11 +1670,14 @@ class _NearbyRestaurentBannersWidgetState
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 38.sp, color: _T.textLight),
+            Icon(icon, size: 38.sp, color: restaurentsnewcolour.textLight),
             SizedBox(height: 10.h),
             Text(
               msg,
-              style: TextStyle(fontSize: 13.sp, color: _T.textMuted),
+              style: TextStyle(
+                fontSize: 13.sp,
+                color: restaurentsnewcolour.textMuted,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -1545,17 +1694,20 @@ class _RestaurantCard extends StatelessWidget {
   final Restaurent_Banner banner;
   final String? orderType;
   final VoidCallback? onOrderTypeRequired;
+  final String? selectedCategoryName;
 
   const _RestaurantCard({
     required this.banner,
     this.orderType,
     this.onOrderTypeRequired,
+    this.selectedCategoryName,
   });
 
   @override
   Widget build(BuildContext context) {
     final double screenH = MediaQuery.of(context).size.height;
-    final double cardH = (screenH * 0.28).clamp(200.0, 260.0);
+    // final double cardH = (screenH * 0.28).clamp(200.0, 260.0);
+    final double cardH = (screenH * 0.32).clamp(230.0, 300.0);
     final double imgH = cardH * 0.58;
 
     return GestureDetector(
@@ -1567,15 +1719,21 @@ class _RestaurantCard extends StatelessWidget {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => MenuScreen(vendorId: banner.vendorId),
+            builder: (_) => MenuScreen(
+              vendorId: banner.vendorId,
+              initialCategoryName: selectedCategoryName,
+              // banner: banner,
+            ),
           ),
         );
       },
       child: Container(
         height: cardH,
         decoration: BoxDecoration(
-          color: _T.surface,
-          borderRadius: BorderRadius.circular(_T.cardRadius.r),
+          color: restaurentsnewcolour.surface,
+          borderRadius: BorderRadius.circular(
+            restaurentsnewcolour.cardRadius.r,
+          ),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.07),
@@ -1596,7 +1754,7 @@ class _RestaurantCard extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.vertical(
-                      top: Radius.circular(_T.cardRadius.r),
+                      top: Radius.circular(restaurentsnewcolour.cardRadius.r),
                     ),
                     child: banner.companyBanner.isNotEmpty
                         ? Image.network(
@@ -1614,7 +1772,7 @@ class _RestaurantCard extends StatelessWidget {
                     height: imgH * 0.5,
                     child: ClipRRect(
                       borderRadius: BorderRadius.vertical(
-                        top: Radius.circular(_T.cardRadius.r),
+                        top: Radius.circular(restaurentsnewcolour.cardRadius.r),
                       ),
                       child: const DecoratedBox(
                         decoration: BoxDecoration(
@@ -1646,7 +1804,7 @@ class _RestaurantCard extends StatelessWidget {
                           children: [
                             Icon(
                               Icons.star_rounded,
-                              color: _T.primary,
+                              color: restaurentsnewcolour.primary,
                               size: 11.sp,
                             ),
                             SizedBox(width: 3.w),
@@ -1655,7 +1813,7 @@ class _RestaurantCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 10.sp,
                                 fontWeight: FontWeight.w700,
-                                color: _T.primary,
+                                color: restaurentsnewcolour.primary,
                               ),
                             ),
                           ],
@@ -1677,19 +1835,32 @@ class _RestaurantCard extends StatelessWidget {
                     // Name + rating
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
                           child: Text(
-                            banner.companyName.toUpperCase(),
+                            '${banner.companyName.toUpperCase()}',
+                                // '(${banner.type}) ',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
-                              color: _T.text,
+                              color: restaurentsnewcolour.text,
                             ),
                           ),
                         ),
+                        // Text(
+                        //   banner.type,
+                        //   style: TextStyle(
+                        //     fontSize: 12.sp,
+                        //     color: restaurentsnewcolour.textMuted,
+                        //     fontWeight: FontWeight.w500,
+                        //   ),
+                        //   maxLines: 1,
+                        //   overflow: TextOverflow.ellipsis,
+                        // ),
+
                         if ((banner.ratings) > 0) ...[
                           SizedBox(width: 8.w),
                           Container(
@@ -1698,7 +1869,7 @@ class _RestaurantCard extends StatelessWidget {
                               vertical: 3.h,
                             ),
                             decoration: BoxDecoration(
-                              color: _T.green,
+                              color: restaurentsnewcolour.green,
                               borderRadius: BorderRadius.circular(6.r),
                             ),
                             child: Row(
@@ -1733,47 +1904,55 @@ class _RestaurantCard extends StatelessWidget {
                             banner.type,
                             style: TextStyle(
                               fontSize: 12.sp,
-                              color: _T.textMuted,
+                              color: restaurentsnewcolour.textMuted,
                               fontWeight: FontWeight.w500,
                             ),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
-                        _dot(),
+                      ],
+                    ),
+                    if (banner.position.isNotEmpty)
+                      Text(
+                        '${banner.position[0].toUpperCase()}'
+                        '${banner.position.substring(1).toLowerCase()}',
+                        style: TextStyle(
+                          fontSize: 11.sp,
+                          color: const Color(0xFF6C63FF),
+                          fontWeight: FontWeight.w600,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+
+                    // Address
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${banner.addressLine}, ${banner.city}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.sp,
+                              color: restaurentsnewcolour.textLight,
+                            ),
+                          ),
+                        ),
+
+                        SizedBox(width: 8),
+
                         Text(
                           Distancehelpermethod.formatDistance(banner.distance),
                           style: TextStyle(
                             fontSize: 12.sp,
                             fontWeight: FontWeight.w600,
-                            color: _T.textMuted,
+                            color: restaurentsnewcolour.textMuted,
                           ),
                         ),
-                        if (banner.position.isNotEmpty) ...[
-                          _dot(),
-                          Flexible(
-                            child: Text(
-                              '${banner.position[0].toUpperCase()}'
-                              '${banner.position.substring(1).toLowerCase()}',
-                              style: TextStyle(
-                                fontSize: 11.sp,
-                                color: const Color(0xFF6C63FF),
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
                       ],
-                    ),
-
-                    // Address
-                    Text(
-                      '${banner.addressLine}, ${banner.city}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11.sp, color: _T.textLight),
                     ),
                   ],
                 ),
@@ -1791,16 +1970,20 @@ class _RestaurantCard extends StatelessWidget {
       width: 3,
       height: 3,
       decoration: const BoxDecoration(
-        color: _T.textLight,
+        color: restaurentsnewcolour.textLight,
         shape: BoxShape.circle,
       ),
     ),
   );
 
   Widget _placeholder() => Container(
-    color: _T.bg,
+    color: restaurentsnewcolour.bg,
     child: Center(
-      child: Icon(Icons.restaurant_rounded, size: 32.sp, color: _T.textLight),
+      child: Icon(
+        Icons.restaurant_rounded,
+        size: 32.sp,
+        color: restaurentsnewcolour.textLight,
+      ),
     ),
   );
 }
@@ -1875,7 +2058,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
             'Clear all',
             style: TextStyle(
               fontSize: 13.sp,
-              color: _T.green,
+              color: restaurentsnewcolour.green,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1886,7 +2069,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
 
   Widget _leftMenu() => Container(
     width: 90.w,
-    color: _T.bg,
+    color: restaurentsnewcolour.bg,
     child: ListView.builder(
       itemCount: RestaurentsHelper.menu.length,
       itemBuilder: (_, i) {
@@ -1896,10 +2079,12 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           child: Container(
             padding: EdgeInsets.all(14.w),
             decoration: BoxDecoration(
-              color: sel ? _T.surface : Colors.transparent,
+              color: sel ? restaurentsnewcolour.surface : Colors.transparent,
               border: Border(
                 left: BorderSide(
-                  color: sel ? _T.primary : Colors.transparent,
+                  color: sel
+                      ? restaurentsnewcolour.primary
+                      : Colors.transparent,
                   width: 3,
                 ),
               ),
@@ -1909,7 +2094,9 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: sel ? FontWeight.w700 : FontWeight.w400,
-                color: sel ? _T.text : _T.textMuted,
+                color: sel
+                    ? restaurentsnewcolour.text
+                    : restaurentsnewcolour.textMuted,
               ),
             ),
           ),
@@ -1969,14 +2156,14 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
   Widget _chip(IconData icon, String label) => Container(
     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
     decoration: BoxDecoration(
-      border: Border.all(color: _T.border, width: 1.5),
+      border: Border.all(color: restaurentsnewcolour.border, width: 1.5),
       borderRadius: BorderRadius.circular(10.r),
-      color: _T.surface,
+      color: restaurentsnewcolour.surface,
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14.sp, color: _T.green),
+        Icon(icon, size: 14.sp, color: restaurentsnewcolour.green),
         SizedBox(width: 6.w),
         Text(
           label,
@@ -1994,7 +2181,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           child: OutlinedButton(
             onPressed: () => Navigator.pop(context),
             style: OutlinedButton.styleFrom(
-              side: BorderSide(color: _T.border),
+              side: BorderSide(color: restaurentsnewcolour.border),
               padding: EdgeInsets.symmetric(vertical: 12.h),
             ),
             child: const Text('Close'),
@@ -2005,7 +2192,7 @@ class _FilterBottomSheetState extends State<FilterBottomSheet> {
           child: ElevatedButton(
             onPressed: () => Navigator.pop(context),
             style: ElevatedButton.styleFrom(
-              backgroundColor: _T.primary,
+              backgroundColor: restaurentsnewcolour.primary,
               foregroundColor: Colors.white,
               padding: EdgeInsets.symmetric(vertical: 12.h),
             ),
@@ -2039,7 +2226,7 @@ class SearchBarHeaderDelegate extends SliverPersistentHeaderDelegate {
   @override
   Widget build(BuildContext ctx, double shrink, bool overlaps) {
     return Container(
-      color: _T.surface,
+      color: restaurentsnewcolour.surface,
       padding: EdgeInsets.fromLTRB(14.w, 10.h, 14.w, 10.h),
       child: _SearchBar(onChanged: onSearchChanged),
     );

@@ -1,13 +1,11 @@
-
-
-
 import 'package:maamaas/screens/screens/supportteam/tickets_screen.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 
 // ── Design Tokens ─────────────────────────────────────────────────────────────
-class _T {
+// ignore: camel_case_types
+class sptteamcolour {
   static const bg = Color(0xFFF6F7F9);
   static const surface = Colors.white;
   static const ink = Color(0xFF111827);
@@ -85,18 +83,20 @@ class Supportteam extends StatefulWidget {
 class _SupportteamState extends State<Supportteam> {
   String? _openFaq;
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _T.bg,
+      backgroundColor: sptteamcolour.bg,
       appBar: AppBar(
-        backgroundColor: _T.surface,
+        backgroundColor: sptteamcolour.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded,
-              size: 18, color: _T.ink),
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+            size: 18,
+            color: sptteamcolour.ink,
+          ),
           onPressed: () => Navigator.maybePop(context),
         ),
         title: const Text(
@@ -104,12 +104,12 @@ class _SupportteamState extends State<Supportteam> {
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: _T.ink,
+            color: sptteamcolour.ink,
           ),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: _T.border),
+          child: Divider(height: 1, color: sptteamcolour.border),
         ),
       ),
       body: SingleChildScrollView(
@@ -119,8 +119,7 @@ class _SupportteamState extends State<Supportteam> {
           children: [
             // _heroBanner(),
             Padding(
-              padding:
-              EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -133,11 +132,12 @@ class _SupportteamState extends State<Supportteam> {
                         child: _actionCard(
                           icon: Icons.confirmation_number_outlined,
                           label: "Raise Ticket",
-                          color: _T.accent,
+                          color: sptteamcolour.accent,
                           onTap: () => Navigator.push(
                             context,
                             MaterialPageRoute(
-                                builder: (_) => CreateTicketScreen()),
+                              builder: (_) => CreateTicketScreen(),
+                            ),
                           ),
                         ),
                       ),
@@ -146,17 +146,18 @@ class _SupportteamState extends State<Supportteam> {
                         child: _actionCard(
                           icon: Icons.list_alt_outlined,
                           label: "My Tickets",
-                          color: _T.green,
+                          color: sptteamcolour.green,
                           onTap: () async {
-                            final prefs =
-                            await SharedPreferences.getInstance();
+                            final prefs = await SharedPreferences.getInstance();
                             final userId = prefs.getInt('userId') ?? 0;
                             if (!mounted) return;
                             Navigator.push(
+                              // ignore: use_build_context_synchronously
                               context,
                               MaterialPageRoute(
-                                  builder: (_) =>
-                                      TicketListScreen(userId: userId)),
+                                builder: (_) =>
+                                    TicketListScreen(userId: userId),
+                              ),
                             );
                           },
                         ),
@@ -166,7 +167,7 @@ class _SupportteamState extends State<Supportteam> {
                       //   child: _actionCard(
                       //     icon: Icons.phone_outlined,
                       //     label: "Call Us",
-                      //     color: _T.amber,
+                      //     color: sptteamcolour.amber,
                       //     onTap: _makeSupportCall,
                       //   ),
                       // ),
@@ -191,7 +192,6 @@ class _SupportteamState extends State<Supportteam> {
 
   // ── Hero ──────────────────────────────────────────────────────────────────
 
-
   // ── Section Label ─────────────────────────────────────────────────────────
   Widget _sectionLabel(String text) {
     return Row(
@@ -200,10 +200,12 @@ class _SupportteamState extends State<Supportteam> {
           width: 6,
           height: 6,
           decoration: const BoxDecoration(
-              color: _T.ink, shape: BoxShape.circle),
+            color: sptteamcolour.ink,
+            shape: BoxShape.circle,
+          ),
         ),
         SizedBox(width: 8.w),
-        Text(text.toUpperCase(), style: _T.label.copyWith(color: _T.ink)),
+        Text(text.toUpperCase(), style: sptteamcolour.label.copyWith(color: sptteamcolour.ink)),
       ],
     );
   }
@@ -220,11 +222,12 @@ class _SupportteamState extends State<Supportteam> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 16.h),
         decoration: BoxDecoration(
-          color: _T.surface,
+          color: sptteamcolour.surface,
           borderRadius: BorderRadius.circular(12.r),
-          border: Border.all(color: _T.border),
+          border: Border.all(color: sptteamcolour.border),
           boxShadow: [
             BoxShadow(
+              // ignore: deprecated_member_use
               color: Colors.black.withOpacity(0.03),
               blurRadius: 6,
               offset: const Offset(0, 2),
@@ -237,6 +240,7 @@ class _SupportteamState extends State<Supportteam> {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
+                // ignore: deprecated_member_use
                 color: color.withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
@@ -248,7 +252,7 @@ class _SupportteamState extends State<Supportteam> {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
-                color: _T.ink,
+                color: sptteamcolour.ink,
               ),
               textAlign: TextAlign.center,
             ),
@@ -267,10 +271,10 @@ class _SupportteamState extends State<Supportteam> {
     return Container(
       margin: EdgeInsets.only(bottom: 8.h),
       decoration: BoxDecoration(
-        color: _T.surface,
+        color: sptteamcolour.surface,
         borderRadius: BorderRadius.circular(12.r),
         border: Border.all(
-          color: isOpen ? _T.accent.withOpacity(0.3) : _T.border,
+          color: isOpen ? sptteamcolour.accent.withOpacity(0.3) : sptteamcolour.border,
           width: isOpen ? 1.5 : 1,
         ),
         boxShadow: [
@@ -284,72 +288,71 @@ class _SupportteamState extends State<Supportteam> {
       child: Column(
         children: [
           InkWell(
-            onTap: () =>
-                setState(() => _openFaq = isOpen ? null : title),
+            onTap: () => setState(() => _openFaq = isOpen ? null : title),
             borderRadius: BorderRadius.vertical(
               top: Radius.circular(12.r),
               bottom: Radius.circular(isOpen ? 0 : 12.r),
             ),
             child: Padding(
-              padding:
-              EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.h),
               child: Row(
                 children: [
                   Container(
                     padding: const EdgeInsets.all(7),
                     decoration: BoxDecoration(
-                      color: isOpen
-                          ? _T.accentLight
-                          : const Color(0xFFF3F4F6),
+                      color: isOpen ? sptteamcolour.accentLight : const Color(0xFFF3F4F6),
                       borderRadius: BorderRadius.circular(8.r),
                     ),
-                    child: Icon(icon,
-                        size: 16,
-                        color: isOpen ? _T.accent : _T.muted),
+                    child: Icon(
+                      icon,
+                      size: 16,
+                      color: isOpen ? sptteamcolour.accent : sptteamcolour.muted,
+                    ),
                   ),
                   SizedBox(width: 12.w),
-                  Expanded(
-                    child: Text(title, style: _T.h2),
-                  ),
+                  Expanded(child: Text(title, style: sptteamcolour.h2)),
                   Icon(
                     isOpen
                         ? Icons.keyboard_arrow_up_rounded
                         : Icons.keyboard_arrow_down_rounded,
                     size: 20,
-                    color: _T.muted,
+                    color: sptteamcolour.muted,
                   ),
                 ],
               ),
             ),
           ),
           if (isOpen) ...[
-            Divider(height: 1, color: _T.border),
+            Divider(height: 1, color: sptteamcolour.border),
             Padding(
-              padding:
-              EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
               child: Column(
                 children: items
-                    .map((q) => Padding(
-                  padding: EdgeInsets.only(bottom: 10.h),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        width: 5,
-                        height: 5,
-                        margin: EdgeInsets.only(top: 5.h, right: 10.w),
-                        decoration: const BoxDecoration(
-                          color: _T.accent,
-                          shape: BoxShape.circle,
+                    .map(
+                      (q) => Padding(
+                        padding: EdgeInsets.only(bottom: 10.h),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 5,
+                              height: 5,
+                              margin: EdgeInsets.only(top: 5.h, right: 10.w),
+                              decoration: const BoxDecoration(
+                                color: sptteamcolour.accent,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                q,
+                                style: sptteamcolour.body.copyWith(fontSize: 13),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      Expanded(
-                        child: Text(q,
-                            style: _T.body.copyWith(fontSize: 13)),
-                      ),
-                    ],
-                  ),
-                ))
+                    )
                     .toList(),
               ),
             ),

@@ -20,7 +20,6 @@ class promotion_Authservice {
     }
 
     final endpoint = "api/user/helpdesk/user/$userId"; // relative path
-    debugPrint("📡 Fetching tickets from: $endpoint");
 
     try {
       final response = await ApiClient.get(endpoint, service: 'promotions');
@@ -28,20 +27,15 @@ class promotion_Authservice {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         try {
           final List<dynamic> data = jsonDecode(response.body);
-          debugPrint("✅ Tickets fetched: ${data.length}");
+
           return data.map((json) => Ticket.fromJson(json)).toList();
         } catch (jsonError) {
-          debugPrint("⚠️ Failed to parse tickets JSON: $jsonError");
           return [];
         }
       } else {
-        debugPrint(
-          "⚠️ Failed to fetch tickets: ${response.statusCode} → ${response.body}",
-        );
         return [];
       }
     } catch (e) {
-      debugPrint("❌ Exception in fetchTicketsByUser: $e");
       return [];
     }
   }
@@ -65,7 +59,7 @@ class promotion_Authservice {
       "description": description.trim(),
       "issueType": issueType,
       "serviceType": serviceType,
-      "createdBy": "CUSTOMER",
+      "createdBy": "USER",
       "priority": "HIGH",
       "createdAt": DateTime.now().toIso8601String(),
     };
@@ -78,9 +72,6 @@ class promotion_Authservice {
       "ticket": jsonEncode(ticket), // ✅ KEY CHANGED (IMPORTANT)
     };
 
-    debugPrint("📤 Multipart POST → $endpoint");
-    debugPrint("📤 Fields → $ticket");
-
     try {
       final response = await ApiClient.sendMultipartRequest(
         endpoint: endpoint,
@@ -90,67 +81,41 @@ class promotion_Authservice {
         files: files,
       );
 
-      debugPrint("📥 Response ${response.statusCode} → ${response.body}");
       return response;
     } catch (e) {
-      debugPrint("❌ Error creating ticket: $e");
       rethrow;
     }
   }
 
   static Future<List<Campaign>> fetchcampaign() async {
-    debugPrint("🔵 ===== FETCH CAMPAIGNS START =====");
-
     final prefs = await SharedPreferences.getInstance();
     final userId = prefs.getInt('userId');
 
-    debugPrint("👤 Retrieved userId from SharedPreferences: $userId");
-
     if (userId == null) {
-      debugPrint("❌ userId is NULL. Cannot fetch campaigns.");
       return [];
     }
 
     final String endpoint = 'api/user/active/campaigns?userId=$userId';
 
-    debugPrint("🌍 Endpoint: $endpoint");
-
     try {
       final response = await ApiClient.get(endpoint, service: "promotions");
 
-      debugPrint("📡 Response Status Code: ${response.statusCode}");
-      debugPrint("📦 Raw Response Body: ${response.body}");
-
       if (response.statusCode == 200) {
         final dynamic decodedData = jsonDecode(response.body);
-
-        debugPrint("🧩 Decoded Type: ${decodedData.runtimeType}");
 
         final List<dynamic> campaignList = decodedData is List
             ? decodedData
             : [decodedData];
 
-        debugPrint("📊 Campaign Count from API: ${campaignList.length}");
-
         final campaigns = campaignList
             .map((e) => Campaign.fromJson(e))
             .toList();
 
-        debugPrint("✅ Parsed Campaign Objects: ${campaigns.length}");
-        debugPrint("🟢 ===== FETCH CAMPAIGNS SUCCESS =====");
-
         return campaigns;
       } else {
-        debugPrint(
-          "❌ Failed to fetch campaigns. Status Code: ${response.statusCode}",
-        );
-        debugPrint("🔴 ===== FETCH CAMPAIGNS FAILED =====");
         return [];
       }
-    } catch (e, stackTrace) {
-      debugPrint("⚠️ Exception while fetching campaigns: $e");
-      debugPrint("📍 StackTrace: $stackTrace");
-      debugPrint("🔴 ===== FETCH CAMPAIGNS ERROR =====");
+    } catch (e) {
       return [];
     }
   }
@@ -159,21 +124,47 @@ class promotion_Authservice {
     final endpoint = "api/user/campaign/view";
     final startTime = DateTime.now();
 
+    debugPrint("🚀 VIEW ANALYTICS START");
+    debugPrint("📤 Endpoint: $endpoint");
+    debugPrint("📦 Payload: $payload");
+
     try {
-      final response = await ApiClient.post(endpoint, payload);
+      final response = await ApiClient.post(
+        endpoint,
+        payload,
+        service: "promotions",
+      );
 
       final duration = DateTime.now().difference(startTime).inMilliseconds;
+
+      debugPrint("📥 Response received");
+      debugPrint("🔢 Status Code: ${response.statusCode}");
+      // debugPrint("📄 Response Body: ${response.data}");
+      debugPrint("⏱ API Time: $duration ms");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-      } else {}
+        debugPrint("✅ View analytics sent SUCCESS");
+      } else {
+        debugPrint("⚠️ View analytics FAILED (non-200)");
+      }
     } catch (e, stackTrace) {
       final duration = DateTime.now().difference(startTime).inMilliseconds;
+
+      debugPrint("❌ VIEW ANALYTICS ERROR");
+      debugPrint("💥 Error: $e");
+      debugPrint("📚 StackTrace: $stackTrace");
+      debugPrint("⏱ API Time before failure: $duration ms");
     }
+
+    debugPrint("🏁 VIEW ANALYTICS END");
   }
 
   static Future<void> sendLikeAnalytics(Map<String, dynamic> payload) async {
     final endpoint = "api/user/campaign/like";
-    final startTime = DateTime.now();
+
+    debugPrint("🚀 sendLikeAnalytics START");
+    debugPrint("📤 Endpoint: $endpoint");
+    debugPrint("📦 Payload: $payload");
 
     try {
       final response = await ApiClient.post(
@@ -182,18 +173,26 @@ class promotion_Authservice {
         service: "promotions",
       );
 
-      final duration = DateTime.now().difference(startTime).inMilliseconds;
+      debugPrint("📥 Response received");
+      debugPrint("🔢 Status Code: ${response.statusCode}");
+      // debugPrint("📄 Response Body: ${response.data}");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-      } else {}
+        debugPrint("✅ Like analytics sent successfully");
+      } else {
+        debugPrint("⚠️ Failed to send like analytics");
+      }
     } catch (e, stackTrace) {
-      final duration = DateTime.now().difference(startTime).inMilliseconds;
+      debugPrint("❌ Exception occurred in sendLikeAnalytics");
+      debugPrint("💥 Error: $e");
+      debugPrint("📚 StackTrace: $stackTrace");
     }
+
+    debugPrint("🏁 sendLikeAnalytics END");
   }
 
   static Future<void> sendShareAnalytics(Map<String, dynamic> payload) async {
     final endpoint = "api/user/campaign/share";
-    final startTime = DateTime.now();
 
     try {
       final response = await ApiClient.post(
@@ -202,18 +201,14 @@ class promotion_Authservice {
         service: "promotions",
       );
 
-      final duration = DateTime.now().difference(startTime).inMilliseconds;
-
       if (response.statusCode == 200 || response.statusCode == 201) {
       } else {}
-    } catch (e, stackTrace) {
-      final duration = DateTime.now().difference(startTime).inMilliseconds;
-    }
+      // ignore: empty_catches
+    } catch (e) {}
   }
 
   static Future<void> sendSaveAnalytics(Map<String, dynamic> payload) async {
     final endpoint = "api/user/campaign/save";
-    final startTime = DateTime.now();
 
     try {
       final response = await ApiClient.post(
@@ -222,12 +217,60 @@ class promotion_Authservice {
         service: "promotions",
       );
 
-      final duration = DateTime.now().difference(startTime).inMilliseconds;
-
       if (response.statusCode == 200 || response.statusCode == 201) {
       } else {}
-    } catch (e, stackTrace) {
-      final duration = DateTime.now().difference(startTime).inMilliseconds;
+      // ignore: empty_catches
+    } catch (e) {}
+  }
+
+  // 🔥 Submit Enquiry API
+  static Future<bool> submitEnquiry({
+    required int campaignId,
+    required String customerId,
+    required String name,
+    required String email,
+    required String phone,
+    required String callToAction, // ✅ FIXED
+  }) async {
+    const String endpoint = "api/user/promotional-leads"; // ✅ FIXED
+
+    final body = {
+      "campaignId": campaignId,
+      "customerId": customerId,
+      "enquiryName": name,
+      "enquiryEmail": email,
+      "enquiryPhoneNumber": phone,
+      "callToAction": callToAction,
+    };
+
+    // 🔥 DEBUG START
+    debugPrint("🚀 ===== SUBMIT ENQUIRY API =====");
+    debugPrint("📍 Endpoint: $endpoint");
+    debugPrint("📦 Request Body: $body");
+
+    try {
+      final response = await ApiClient.post(
+        endpoint,
+        body,
+        service: "promotions",
+      );
+
+      debugPrint("📡 Response Status: ${response.statusCode}");
+      debugPrint("📨 Response Body: ${response.body}");
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        debugPrint("✅ Enquiry API SUCCESS");
+        return true;
+      } else {
+        debugPrint("❌ Enquiry API FAILED");
+        return false;
+      }
+    } catch (e, stack) {
+      debugPrint("❌ Exception Occurred: $e");
+      debugPrint("📚 Stack Trace: $stack");
+      return false;
+    } finally {
+      debugPrint("🏁 ===== END ENQUIRY API =====");
     }
   }
 }

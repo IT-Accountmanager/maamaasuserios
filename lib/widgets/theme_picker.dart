@@ -62,6 +62,7 @@ class ThemePicker extends ConsumerWidget {
                   boxShadow: isActive
                       ? [
                           BoxShadow(
+                            // ignore: deprecated_member_use
                             color: palette.scheme.primary.withOpacity(0.45),
                             blurRadius: 10,
                             spreadRadius: 1,
@@ -89,6 +90,7 @@ class ThemePicker extends ConsumerWidget {
                     orElse: () => AppPalettes.all.first,
                   )
                   .name,
+              // ignore: deprecated_member_use
               key: ValueKey(current.primary.value),
               style: TextStyle(
                 fontSize: 12.sp,

@@ -1,9 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../Services/Auth_service/food_authservice.dart';
 
-enum OrderType {
-  // delivery,
-  takeaway, dinein }
+enum OrderType { delivery, takeaway, dinein }
 
 class OrderCartFooter extends StatefulWidget {
   final VoidCallback? onOrderTypeChanged;
@@ -60,9 +58,9 @@ class _OrderCartFooterState extends State<OrderCartFooter> {
     try {
       String typeString;
       switch (type) {
-        // case OrderType.delivery:
-        //   typeString = "DELIVERY";
-        //   break;
+        case OrderType.delivery:
+          typeString = "DELIVERY";
+          break;
         case OrderType.takeaway:
           typeString = "TAKEAWAY";
           break;
@@ -82,8 +80,8 @@ class _OrderCartFooterState extends State<OrderCartFooter> {
 
   OrderType? _mapVendorOrderType(String type) {
     switch (type.toUpperCase()) {
-      // case "DELIVERY":
-      //   return OrderType.delivery;
+      case "DELIVERY":
+        return OrderType.delivery;
 
       case "TAKEAWAY":
         return OrderType.takeaway;
@@ -99,8 +97,8 @@ class _OrderCartFooterState extends State<OrderCartFooter> {
 
   Color _getSegmentColor(OrderType type) {
     switch (type) {
-      // case OrderType.delivery:
-      //   return Colors.blue;
+      case OrderType.delivery:
+        return Colors.blue;
       case OrderType.takeaway:
         return Colors.orange;
       case OrderType.dinein:
@@ -157,8 +155,8 @@ class _OrderCartFooterState extends State<OrderCartFooter> {
 
   String _getOrderTypeLabel(OrderType type) {
     switch (type) {
-      // case OrderType.delivery:
-      //   return "Delivery";
+      case OrderType.delivery:
+        return "Delivery";
       case OrderType.takeaway:
         return "Takeaway";
       case OrderType.dinein:
@@ -219,8 +217,8 @@ class _OrderCartFooterState extends State<OrderCartFooter> {
 
   IconData _getOrderTypeIcon(OrderType type) {
     switch (type) {
-      // case OrderType.delivery:
-      //   return Icons.delivery_dining_rounded;
+      case OrderType.delivery:
+        return Icons.delivery_dining_rounded;
       case OrderType.takeaway:
         return Icons.takeout_dining_rounded;
       case OrderType.dinein:

@@ -1,3 +1,6 @@
+// ignore: file_names
+// ignore: file_names
+// ignore: file_names
 import 'package:flutter/material.dart';
 import 'package:maamaas/Services/scaffoldmessenger/messenger.dart';
 import '../../../Services/Auth_service/Subscription_authservice.dart';
@@ -65,7 +68,7 @@ class _AccountDeletionScreenState extends State<deleteAccountScreen> {
       Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(
-          builder: (context) => const LoginPage(),
+          builder: (context) => const LoginScreen(),
         ), // <-- direct class
         (route) => false,
       );

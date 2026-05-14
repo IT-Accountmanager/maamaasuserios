@@ -1,4 +1,3 @@
-
 // DROP-IN replacement for: lib/screens/screens/splash_screen.dart
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -9,11 +8,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../Services/App_color_service/app_colours.dart';
 import '../../Services/Auth_service/Subscription_authservice.dart';
 import '../../Services/fcmservice/fcm_services.dart';
+import '../../Services/googleservices/Location_servces.dart';
 import '../foodmainscreen.dart';
 import 'login_page.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  final int? pendingCampaignId;   // ✅ ADD THIS
+  const SplashScreen({super.key, this.pendingCampaignId});
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
@@ -71,6 +72,10 @@ class _SplashScreenState extends State<SplashScreen>
     try {
       await _checkLogin();
       unawaited(_requestPermissions());
+      // ✅ ONLY if already logged in → send location to API
+      if (isLoggedIn) {
+        await _sendLocationToApi();
+      }
     } catch (e) {
       debugPrint('Splash init failed: $e');
     }
@@ -105,12 +110,51 @@ class _SplashScreenState extends State<SplashScreen>
         return;
       }
       final position = await Geolocator.getCurrentPosition(
+        // ignore: deprecated_member_use
         desiredAccuracy: LocationAccuracy.high,
       ).timeout(const Duration(seconds: 8));
       final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble('latitude', position.latitude);
       await prefs.setDouble('longitude', position.longitude);
+      debugPrint("latitide: ${position.latitude}");
+      debugPrint("longitude: ${position.longitude}");
     } catch (_) {}
+  }
+
+  Future<void> _sendLocationToApi() async {
+    try {
+      debugPrint("📡 Sending location to API (Splash)...");
+
+      final prefs = await SharedPreferences.getInstance();
+
+      final lat = prefs.getDouble('latitude');
+      final lng = prefs.getDouble('longitude');
+
+      if (lat == null || lng == null) {
+        debugPrint("⚠️ No stored location found");
+        return;
+      }
+
+      // If you have reverse geocoding service, use it here
+      final location = await LocationService.getCurrentLocationWithAddress();
+
+      if (location != null) {
+        final ok = await subscription_AuthService.updateLocation(
+          latitude: location.latitude,
+          longitude: location.longitude,
+          address: location.fullAddress,
+          city: location.city,
+        );
+
+        debugPrint("📡 Splash Location API status: $ok");
+
+        if (ok) {
+          await prefs.setBool('locationSet', true);
+        }
+      }
+    } catch (e) {
+      debugPrint("❌ Splash location API error: $e");
+    }
   }
 
   void _navigate() {
@@ -120,7 +164,9 @@ class _SplashScreenState extends State<SplashScreen>
         context,
         PageRouteBuilder(
           pageBuilder: (_, __, ___) =>
-              isLoggedIn ? const MainScreenfood() : const LoginPage(),
+              // isLoggedIn ? const MainScreenfood() : const LoginPage(),
+              // isLoggedIn ? MainScreenfood() : const LoginPage(),
+              isLoggedIn ? MainScreenfood() : const LoginScreen(),
           transitionsBuilder: (_, anim, __, child) =>
               FadeTransition(opacity: anim, child: child),
           transitionDuration: const Duration(milliseconds: 500),
@@ -208,6 +254,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Text(
                         "Taste the moment, every time",
                         style: AppText.body.copyWith(
+                          // ignore: deprecated_member_use
                           color: Colors.white.withOpacity(0.75),
                           fontStyle: FontStyle.italic,
                         ),

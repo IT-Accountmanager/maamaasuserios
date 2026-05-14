@@ -33,7 +33,7 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
         if (mounted) {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => LoginPage()),
+            MaterialPageRoute(builder: (_) => LoginScreen()),
           );
         }
       } else {
@@ -239,7 +239,7 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
                           : () {
                               Navigator.pushReplacement(
                                 context,
-                                MaterialPageRoute(builder: (_) => LoginPage()),
+                                MaterialPageRoute(builder: (_) => LoginScreen()),
                               );
                             },
                       style: TextButton.styleFrom(

@@ -1,4 +1,5 @@
 import 'package:maamaas/Services/scaffoldmessenger/messenger.dart';
+import '../../Services/App_color_service/app_colours.dart';
 import '../../Services/Auth_service/Subscription_authservice.dart';
 import '../../Services/Auth_service/catering_authservice.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -8,10 +9,9 @@ import '../../Models/caterings/dish.dart';
 import '../screens/saved_address.dart';
 import 'package:flutter/material.dart';
 
-import 'package:maamaas/Services/App_color_service/app_colours.dart';
-
 class CustomisedMenu extends StatefulWidget {
-  const CustomisedMenu({super.key});
+  final int? vendorId;
+  const CustomisedMenu({super.key, this.vendorId});
 
   @override
   State<CustomisedMenu> createState() => _CustomisedMenuState();
@@ -49,6 +49,7 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
   void initState() {
     super.initState();
     loadCategories();
+    debugPrint("📦 CustomisedMenu VendorId → ${widget.vendorId}");
   }
 
   Future<void> loadCategories() async {
@@ -84,7 +85,7 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
         .toList();
   }
 
-  void _showSummarySheet(BuildContext context) {
+  void _showSummarySheet(BuildContext parentContext) {
     final selectedAddOns = _buildSelectedAddOns();
     showModalBottomSheet(
       backgroundColor: Colors.white,
@@ -93,7 +94,7 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (context) {
+      builder: (sheetContext) {
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -353,16 +354,16 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         elevation: 0,
-                        shadowColor: Colors.transparent,
                       ),
                       onPressed: _isSubmitting
                           ? null
                           : () async {
                               setState(() => _isSubmitting = true);
-                              AppAlert.info(context, "Submitting enquiry...");
+                              Navigator.pop(sheetContext);
 
-                              final success = await catering_authservice
+                              final result = await catering_authservice
                                   .createEnquiry(
+                                    vendorId: widget.vendorId,
                                     fullName: _nameController.text,
                                     email: _emailController.text,
                                     phoneNumber: _contactController.text,
@@ -381,63 +382,45 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
                                     mixedPlates: _mixedController.text,
                                     additionalRequests:
                                         _specialrequestsController.text,
-                                    // gstRequirement: _gstController.text,
                                     selectedItems: selectedItems,
                                     addressId: selectedAddressId,
-                                    // pincode: pincode,
                                     addOns: _buildSelectedAddOns(),
                                   );
 
                               setState(() => _isSubmitting = false);
 
-                              if (success) {
-                                Navigator.pop(context);
-                                // Clear all fields
-                                [
-                                  _nameController,
-                                  _emailController,
-                                  _contactController,
-                                  _dateController,
-                                  _timeController,
-                                  _peopleController,
-                                  _budgetController,
-                                  // _gstController,
-                                  _fulladdressController,
-                                  _countryController,
-                                  _stateController,
-                                  _cityController,
-                                  // _pincodeController,
-                                  _vegController,
-                                  _nonvegController,
-                                  _mixedController,
-                                  _specialrequestsController,
-                                  // ignore: avoid_function_literals_in_foreach_calls
-                                ].forEach((controller) => controller.clear());
+                              final bool isSuccess = result["success"] == true;
+                              final String message = result["message"] ?? "";
 
-                                // Clear add-ons
-                                _addOns.forEach((key, value) {
-                                  _addOns[key] = {
-                                    ...value,
-                                    'selected': false,
-                                    'quantity': 0,
-                                  };
-                                });
+                              if (isSuccess) {
+                                // Navigator.pop(
+                                //   sheetContext,
+                                // ); // close bottom sheet
 
-                                setState(() {
-                                  // _selectedEventCategory = null;
-                                  _selectedEventType = null;
-                                  selectedItems.clear();
-                                  selectedAddressId = null;
-                                  selectedAddress = null;
-                                });
-                                AppAlert.success(
-                                  context,
-                                  "Enquiry Submitted Successfully!",
+                                Future.delayed(
+                                  const Duration(milliseconds: 200),
+                                  () {
+                                    AppAlert.success(
+                                      parentContext,
+                                      message.isNotEmpty
+                                          ? message
+                                          : "Enquiry Submitted Successfully!",
+                                    );
+                                  },
                                 );
+
+                                // 👉 clear form after success (your existing code)
                               } else {
-                                AppAlert.error(
-                                  context,
-                                  "Failed to submit enquiry!",
+                                Future.delayed(
+                                  const Duration(milliseconds: 100),
+                                  () {
+                                    AppAlert.error(
+                                      parentContext,
+                                      message.isNotEmpty
+                                          ? message
+                                          : "Failed to submit enquiry!",
+                                    );
+                                  },
                                 );
                               }
                             },
@@ -687,70 +670,48 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
 
   Widget _buildForm() {
     DateTime today = DateTime.now();
-    DateTime firstAllowedDate = today.add(const Duration(days: 2));
-    DateTime lastAllowedDate = today.add(const Duration(days: 365));
+    today.add(const Duration(days: 2));
+    today.add(const Duration(days: 365));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8, left: 4),
-              child: Text(
-                "Event Type",
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.grey,
-                ),
-              ),
+        DropdownButtonFormField<String>(
+          initialValue: _selectedEventType,
+          decoration: InputDecoration(
+            labelText: "Event Type", // ✅ acts like TextField label
+            hintText: "Select event type", // ✅ hint text
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
             ),
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade300),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedEventType,
-                  isExpanded: true,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  dropdownColor: Colors.white,
-                  icon: const Icon(
-                    Icons.arrow_drop_down,
-                    color: Colors.deepPurple,
-                  ),
-                  hint: const Padding(
-                    padding: EdgeInsets.only(left: 4),
-                    child: Text("Select event type"),
-                  ),
-                  items:
-                      [
-                        "WEDDING",
-                        "BIRTHDAY",
-                        "ENGAGEMENT",
-                        "ANNIVERSARY",
-                        "OTHER",
-                      ].map((type) {
-                        return DropdownMenuItem<String>(
-                          value: type,
-                          child: Text(
-                            type,
-                            style: const TextStyle(fontSize: 14),
-                          ),
-                        );
-                      }).toList(),
-                  onChanged: (value) {
-                    setState(() {
-                      _selectedEventType = value;
-                    });
-                  },
-                ),
-              ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: BorderSide(color: Colors.grey.shade300),
             ),
-          ],
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Colors.deepPurple),
+            ),
+            filled: true,
+            fillColor: Colors.grey.shade50,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
+          ),
+          icon: const Icon(Icons.arrow_drop_down, color: Colors.deepPurple),
+          dropdownColor: Colors.white,
+          items: ["WEDDING", "BIRTHDAY", "ENGAGEMENT", "ANNIVERSARY", "OTHER"]
+              .map((type) {
+                return DropdownMenuItem<String>(value: type, child: Text(type));
+              })
+              .toList(),
+          onChanged: (value) {
+            setState(() {
+              _selectedEventType = value;
+            });
+          },
         ),
         const SizedBox(height: 16),
 
@@ -758,154 +719,128 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
         Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8, left: 4),
-                    child: Text(
-                      "Date",
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey,
-                      ),
-                    ),
+              child: TextFormField(
+                controller: _dateController,
+                readOnly: true,
+                decoration: InputDecoration(
+                  labelText: "Date", // ✅ floating label
+                  hintText: "Select date",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  TextField(
-                    controller: _dateController,
-                    decoration: InputDecoration(
-                      hintText: "Select date",
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.deepPurple),
-                      ),
-                      suffixIcon: const Icon(
-                        Icons.calendar_today,
-                        color: Colors.deepPurple,
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey.shade50,
-                    ),
-                    readOnly: true,
-                    onTap: () async {
-                      DateTime? pickedDate = await showDatePicker(
-                        context: context,
-                        initialDate: firstAllowedDate,
-                        firstDate: firstAllowedDate,
-                        lastDate: lastAllowedDate,
-                        builder: (context, child) {
-                          return Theme(
-                            data: Theme.of(context).copyWith(
-                              colorScheme: const ColorScheme.light(
-                                primary: Colors.deepPurple,
-                                onPrimary: Colors.white,
-                                onSurface: Colors.black,
-                              ),
-                              // ignore: deprecated_member_use
-                              dialogBackgroundColor: Colors.white,
-                            ),
-                            child: child!,
-                          );
-                        },
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.deepPurple),
+                  ),
+                  suffixIcon: const Icon(
+                    Icons.calendar_today,
+                    color: Colors.deepPurple,
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                ),
+                onTap: () async {
+                  DateTime today = DateTime.now();
+                  DateTime firstAllowedDate = today.add(
+                    const Duration(days: 2),
+                  );
+                  DateTime lastAllowedDate = today.add(
+                    const Duration(days: 365),
+                  );
+
+                  DateTime? pickedDate = await showDatePicker(
+                    context: context,
+                    initialDate: firstAllowedDate,
+                    firstDate: firstAllowedDate,
+                    lastDate: lastAllowedDate,
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: Colors.deepPurple,
+                            onPrimary: Colors.white,
+                            onSurface: Colors.black,
+                          ),
+                        ),
+                        child: child!,
                       );
-                      if (pickedDate != null) {
-                        _dateController.text =
-                            "${pickedDate.day.toString().padLeft(2, '0')}-"
-                            "${pickedDate.month.toString().padLeft(2, '0')}-"
-                            "${pickedDate.year}";
-                      }
                     },
-                  ),
-                ],
+                  );
+
+                  if (pickedDate != null) {
+                    _dateController.text =
+                        "${pickedDate.day.toString().padLeft(2, '0')}-"
+                        "${pickedDate.month.toString().padLeft(2, '0')}-"
+                        "${pickedDate.year}";
+                  }
+                },
               ),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8, left: 4),
-                    child: Text(
-                      "Time",
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ),
-                  TextField(
-                    controller: _timeController,
-                    decoration: InputDecoration(
-                      hintText: "Select time",
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade300),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: Colors.deepPurple),
-                      ),
-                      suffixIcon: const Icon(
-                        Icons.access_time,
-                        color: Colors.deepPurple,
-                      ),
-                      filled: true,
-                      fillColor: Colors.grey.shade50,
-                    ),
-                    readOnly: true,
-                    onTap: () async {
-                      TimeOfDay? pickedTime = await showTimePicker(
-                        context: context,
-                        initialTime: TimeOfDay.now(),
-                        builder: (context, child) {
-                          return Theme(
-                            data: Theme.of(context).copyWith(
-                              colorScheme: const ColorScheme.light(
-                                primary: Colors.deepPurple,
-                                onPrimary: Colors.white,
-                                onSurface: Colors.black,
-                              ),
-                            ),
-                            child: MediaQuery(
-                              data: MediaQuery.of(
-                                context,
-                              ).copyWith(alwaysUse24HourFormat: false),
-                              child: child!,
-                            ),
-                          );
-                        },
-                      );
-                      if (pickedTime != null) {
-                        final hours = pickedTime.hour.toString().padLeft(
-                          2,
-                          '0',
-                        );
-                        final minutes = pickedTime.minute.toString().padLeft(
-                          2,
-                          '0',
-                        );
 
-                        _timeController.text =
-                            "$hours:$minutes"; // ✅ backend-friendly
-                      }
-                    },
+            const SizedBox(width: 16),
+
+            Expanded(
+              child: TextFormField(
+                controller: _timeController,
+                readOnly: true,
+                decoration: InputDecoration(
+                  labelText: "Time", // ✅ floating label
+                  hintText: "Select time",
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                ],
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: Colors.grey.shade300),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(color: Colors.deepPurple),
+                  ),
+                  suffixIcon: const Icon(
+                    Icons.access_time,
+                    color: Colors.deepPurple,
+                  ),
+                  filled: true,
+                  fillColor: Colors.grey.shade50,
+                ),
+                onTap: () async {
+                  TimeOfDay? pickedTime = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay.now(),
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: Colors.deepPurple,
+                            onPrimary: Colors.white,
+                            onSurface: Colors.black,
+                          ),
+                        ),
+                        child: MediaQuery(
+                          data: MediaQuery.of(
+                            context,
+                          ).copyWith(alwaysUse24HourFormat: false),
+                          child: child!,
+                        ),
+                      );
+                    },
+                  );
+
+                  if (pickedTime != null) {
+                    final hours = pickedTime.hour.toString().padLeft(2, '0');
+                    final minutes = pickedTime.minute.toString().padLeft(
+                      2,
+                      '0',
+                    );
+
+                    _timeController.text = "$hours:$minutes";
+                  }
+                },
               ),
             ),
           ],
@@ -1170,8 +1105,7 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
                           itemCount: savedAddresses.length,
                           itemBuilder: (context, index) {
                             final address = savedAddresses[index];
-                            final displayText =
-                                "${address.doorNumber}, ${address.addressLine}, ${address.city} - ${address.pincode}";
+                            final displayText = " ${address.address}";
 
                             return GestureDetector(
                               onTap: () {
@@ -1211,13 +1145,17 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
                                                 color: Colors.blueAccent,
                                               ),
                                               const SizedBox(width: 8),
-                                              Text(
-                                                displayText,
-                                                style: const TextStyle(
-                                                  fontSize: 14,
+                                              Expanded(
+                                                // 👈 important
+                                                child: Text(
+                                                  displayText,
+                                                  style: const TextStyle(
+                                                    fontSize: 14,
+                                                  ),
+                                                  maxLines: 2,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                 ),
-                                                maxLines: 2,
-                                                overflow: TextOverflow.ellipsis,
                                               ),
                                             ],
                                           ),
@@ -1284,21 +1222,6 @@ class _CustomisedMenuState extends State<CustomisedMenu> {
   }
 
   Widget _buildCategoryItems() {
-    if (customizedCategories.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(40),
-        child: const Center(
-          child: Column(
-            children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 16),
-              Text("Loading menu...", style: TextStyle(color: Colors.grey)),
-            ],
-          ),
-        ),
-      );
-    }
-
     return Column(
       children: customizedCategories.map((category) {
         List<Dish> allItems = (categoryItems[category] ?? []).cast<Dish>();

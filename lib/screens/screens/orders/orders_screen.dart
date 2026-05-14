@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import '../../../Models/delivery/fooddelivery.dart';
 import '../../../Models/food/orders_model.dart';
+import '../../Food&beverages/table/table_bookings.dart';
 import 'catering_orders/catering_orders.dart';
 import 'food orders/food_orders.dart';
 
@@ -9,7 +9,7 @@ enum OrderVertical {
   food,
   catering,
   // groceries,
-  // table,
+  table,
 }
 
 class OrdersScreen extends StatefulWidget {
@@ -46,46 +46,30 @@ class _OrdersScreenState extends State<OrdersScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      // appBar: AppBar(
-      //   backgroundColor: Colors.white,
-      //   elevation: 0,
-      //
-      //   // 👇 this actually increases usable height
-      //   toolbarHeight: 100,
-      //
-      //   automaticallyImplyLeading: true,
-      //
-      //   flexibleSpace: SafeArea(child: Center(child: _buildVerticalChips())),
-      // ),
-      appBar: _buildAppBar(),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(
+            Icons.arrow_back_ios_new_rounded,
+          ), // iOS-style back arrow
+          color: Color(0xFF1A1D2E),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        iconTheme: const IconThemeData(color: Colors.black),
 
+        toolbarHeight: 100,
+
+        automaticallyImplyLeading: false,
+
+        flexibleSpace: SafeArea(child: Center(child: _buildVerticalChips())),
+      ),
+
+      // appBar: _buildAppBar(),
       body: SafeArea(child: _buildOrdersByVertical()),
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: Colors.white,
-      elevation: 0,
-      centerTitle: true,
-      title: Text(
-        'Orders',
-        style: TextStyle(
-          fontSize: 17.sp,
-          fontWeight: FontWeight.w700,
-          color: Colors.black,
-        ),
-      ),
-      leading: IconButton(
-        icon: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-        ), // iOS-style back arrow
-        color: Color(0xFF1A1D2E),
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-      iconTheme: const IconThemeData(color: Colors.black),
-    );
-  }
 
   Widget _buildVerticalChips() {
     return SingleChildScrollView(
@@ -153,8 +137,8 @@ class _OrdersScreenState extends State<OrdersScreen>
     switch (v) {
       case OrderVertical.food:
         return "Food";
-      // case OrderVertical.table:
-      //   return "Table";
+      case OrderVertical.table:
+        return "Table";
       case OrderVertical.catering:
         return "Catering";
       // case OrderVertical.groceries:
@@ -166,8 +150,8 @@ class _OrdersScreenState extends State<OrdersScreen>
     switch (v) {
       case OrderVertical.food:
         return Icons.fastfood;
-      // case OrderVertical.table:
-      //   return Icons.event_seat;
+      case OrderVertical.table:
+        return Icons.event_seat;
       case OrderVertical.catering:
         return Icons.restaurant;
       // case OrderVertical.groceries:
@@ -179,8 +163,8 @@ class _OrdersScreenState extends State<OrdersScreen>
     switch (_selectedVertical) {
       case OrderVertical.food:
         return food_orders();
-      // case OrderVertical.table:
-      //   return TableBookings();
+      case OrderVertical.table:
+        return TableBookings();
       case OrderVertical.catering:
         return CateringOrdersScreen();
       //   case OrderVertical.groceries:
