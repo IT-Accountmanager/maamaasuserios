@@ -14,7 +14,7 @@ const String baseurl = "http://backend.maamaas.com/subscription";
 class AddressState {
   final String city;
   final String stateName;
-  final String pincode;git branch -M main
+  final String pincode;
   final double latitude;
   final double longitude;
   final String fullAddress;
