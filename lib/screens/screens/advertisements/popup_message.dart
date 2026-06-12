@@ -1,7 +1,6 @@
-import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
-
 import '../../../Models/promotions_model/promotions_model.dart';
+import 'package:video_player/video_player.dart';
+import 'package:flutter/material.dart';
 
 class PromotionPopup {
   static void show(BuildContext context, Campaign ads) {
@@ -19,104 +18,80 @@ class PromotionPopup {
             (ads.mediaType?.toUpperCase() == "VIDEO") ||
             url.toLowerCase().contains(".mp4");
 
-        return Container(
-          height: screenHeight * 0.60,
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                // ignore: deprecated_member_use
-                color: Colors.black.withOpacity(0.2),
-                blurRadius: 30,
-                offset: const Offset(0, 15),
-              ),
-            ],
-          ),
-          child: Column(
-            children: [
-              /// MEDIA SECTION
-              Expanded(
-                flex: 9,
-                child: Stack(
-                  children: [
-                    ClipRRect(
-                      borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(20),
-                      ),
-                      child: SizedBox.expand(
-                        child: isVideo
-                            ? _VideoPlayerWidget(url: url)
-                            : Image.network(
-                                url,
-                                fit: BoxFit.contain,
-
-                                /// ✅ Loader
-                                loadingBuilder: (context, child, progress) {
-                                  if (progress == null) return child;
-                                  return const Center(
-                                    child: CircularProgressIndicator(),
-                                  );
-                                },
-
-                                /// ✅ Error fallback
-                                errorBuilder: (context, error, stackTrace) {
-                                  return const Center(
-                                    child: Icon(Icons.broken_image, size: 40),
-                                  );
-                                },
-                              ),
-                      ),
-                    ),
-
-                    /// ❌ Close Button
-                    Positioned(
-                      right: 12,
-                      top: 12,
-                      child: InkWell(
-                        onTap: () => Navigator.pop(context),
-                        child: const CircleAvatar(
-                          radius: 14,
-                          backgroundColor: Colors.black54,
-                          child: Icon(
-                            Icons.close,
-                            size: 16,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    /// 🔥 Hot Deal Badge
-                    Positioned(
-                      left: 12,
-                      top: 12,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Colors.red, Colors.orange],
-                          ),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Text(
-                          '🔥 Hot Deal',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 13,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
+        return SafeArea(
+          child: Container(
+            height: screenHeight * 0.60,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  // ignore: deprecated_member_use
+                  color: Colors.black.withOpacity(0.2),
+                  blurRadius: 30,
+                  offset: const Offset(0, 15),
                 ),
-              ),
-            ],
+              ],
+            ),
+            child: Column(
+              children: [
+                /// MEDIA SECTION
+                Expanded(
+                  flex: 9,
+                  child: Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(20),
+                        ),
+                        child: SizedBox.expand(
+                          child: isVideo
+                              ? _VideoPlayerWidget(url: url)
+                              : Image.network(
+                                  url,
+                                  fit: BoxFit.contain,
+
+                                  /// ✅ Loader
+                                  loadingBuilder: (context, child, progress) {
+                                    if (progress == null) return child;
+                                    return const Center(
+                                      child: CircularProgressIndicator(),
+                                    );
+                                  },
+
+                                  /// ✅ Error fallback
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return const Center(
+                                      child: Icon(Icons.broken_image, size: 40),
+                                    );
+                                  },
+                                ),
+                        ),
+                      ),
+
+                      /// ❌ Close Button
+                      Positioned(
+                        right: 12,
+                        top: 12,
+                        child: InkWell(
+                          onTap: () => Navigator.pop(context),
+                          child: const CircleAvatar(
+                            radius: 14,
+                            backgroundColor: Colors.black54,
+                            child: Icon(
+                              Icons.close,
+                              size: 16,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },

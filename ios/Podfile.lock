@@ -1,4 +1,6 @@
 PODS:
+  - app_links (7.0.0):
+    - Flutter
   - connectivity_plus (0.0.1):
     - Flutter
   - Firebase/CoreOnly (11.15.0):
@@ -6,9 +8,6 @@ PODS:
   - Firebase/Crashlytics (11.15.0):
     - Firebase/CoreOnly
     - FirebaseCrashlytics (~> 11.15.0)
-  - Firebase/DynamicLinks (11.15.0):
-    - Firebase/CoreOnly
-    - FirebaseDynamicLinks (~> 11.15.0)
   - Firebase/InAppMessaging (11.15.0):
     - Firebase/CoreOnly
     - FirebaseInAppMessaging (~> 11.15.0-beta)
@@ -20,10 +19,6 @@ PODS:
     - Flutter
   - firebase_crashlytics (4.3.10):
     - Firebase/Crashlytics (= 11.15.0)
-    - firebase_core
-    - Flutter
-  - firebase_dynamic_links (6.1.10):
-    - Firebase/DynamicLinks (= 11.15.0)
     - firebase_core
     - Flutter
   - firebase_in_app_messaging (0.8.1-10):
@@ -53,8 +48,6 @@ PODS:
     - GoogleUtilities/Environment (~> 8.1)
     - nanopb (~> 3.30910.0)
     - PromisesObjC (~> 2.4)
-  - FirebaseDynamicLinks (11.15.0):
-    - FirebaseCore (~> 11.15.0)
   - FirebaseInAppMessaging (11.15.0-beta):
     - FirebaseABTesting (~> 11.0)
     - FirebaseCore (~> 11.15.0)
@@ -178,10 +171,10 @@ PODS:
     - Flutter
 
 DEPENDENCIES:
+  - app_links (from `.symlinks/plugins/app_links/ios`)
   - connectivity_plus (from `.symlinks/plugins/connectivity_plus/ios`)
   - firebase_core (from `.symlinks/plugins/firebase_core/ios`)
   - firebase_crashlytics (from `.symlinks/plugins/firebase_crashlytics/ios`)
-  - firebase_dynamic_links (from `.symlinks/plugins/firebase_dynamic_links/ios`)
   - firebase_in_app_messaging (from `.symlinks/plugins/firebase_in_app_messaging/ios`)
   - firebase_messaging (from `.symlinks/plugins/firebase_messaging/ios`)
   - Flutter (from `Flutter`)
@@ -213,7 +206,6 @@ SPEC REPOS:
     - FirebaseCoreExtension
     - FirebaseCoreInternal
     - FirebaseCrashlytics
-    - FirebaseDynamicLinks
     - FirebaseInAppMessaging
     - FirebaseInstallations
     - FirebaseMessaging
@@ -230,14 +222,14 @@ SPEC REPOS:
     - razorpay-pod
 
 EXTERNAL SOURCES:
+  app_links:
+    :path: ".symlinks/plugins/app_links/ios"
   connectivity_plus:
     :path: ".symlinks/plugins/connectivity_plus/ios"
   firebase_core:
     :path: ".symlinks/plugins/firebase_core/ios"
   firebase_crashlytics:
     :path: ".symlinks/plugins/firebase_crashlytics/ios"
-  firebase_dynamic_links:
-    :path: ".symlinks/plugins/firebase_dynamic_links/ios"
   firebase_in_app_messaging:
     :path: ".symlinks/plugins/firebase_in_app_messaging/ios"
   firebase_messaging:
@@ -284,11 +276,11 @@ EXTERNAL SOURCES:
     :path: ".symlinks/plugins/wakelock_plus/ios"
 
 SPEC CHECKSUMS:
+  app_links: a754cbec3c255bd4bbb4d236ecc06f28cd9a7ce8
   connectivity_plus: cb623214f4e1f6ef8fe7403d580fdad517d2f7dd
   Firebase: d99ac19b909cd2c548339c2241ecd0d1599ab02e
   firebase_core: 995454a784ff288be5689b796deb9e9fa3601818
   firebase_crashlytics: 30dcd6dfd2fe895c0848af46722a4227346c19aa
-  firebase_dynamic_links: 043464a753bb1b442fc038885f18f392064a32c4
   firebase_in_app_messaging: 903a0e11af637c36216b4ab12fbef2af94ead656
   firebase_messaging: f4a41dd102ac18b840eba3f39d67e77922d3f707
   FirebaseABTesting: 5e9d432834aebf27ab72100d37af44dfbe8d82f7
@@ -296,7 +288,6 @@ SPEC CHECKSUMS:
   FirebaseCoreExtension: edbd30474b5ccf04e5f001470bdf6ea616af2435
   FirebaseCoreInternal: 9afa45b1159304c963da48addb78275ef701c6b4
   FirebaseCrashlytics: e09d0bc19aa54a51e45b8039c836ef73f32c039a
-  FirebaseDynamicLinks: 639fc743dc9c9f01709139bf74319536a674f012
   FirebaseInAppMessaging: 684b346d8cea49531b9dcaca2c1dbbfa82516fb5
   FirebaseInstallations: 317270fec08a5d418fdbc8429282238cab3ac843
   FirebaseMessaging: 3b26e2cee503815e01c3701236b020aa9b576f09

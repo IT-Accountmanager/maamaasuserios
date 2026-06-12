@@ -1,15 +1,13 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../Services/Auth_service/Apiclient.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
-// const String baseurl = "http://staging.maamaas.com:8080/subscription";
-const String baseurl = "http://backend.maamaas.com/subscription";
+// const String baseurl = "http://staging.maamaas.com:8080//subscription";
+const String baseurl = "https://backend.maamaas.com/subscription";
 
 class AddressState {
   final String city;
@@ -92,64 +90,7 @@ class AddressNotifier extends StateNotifier<AddressState> {
     );
   }
 
-  // -----------------------------
-  // Update state from GPS position
-  // -----------------------------
-  Future<bool> updateLocationFromPosition(
-    Position pos, {
-    String? category, // ✅ ADD PARAM
-  }) async {
-    try {
-      String city = '';
-      String stateName = '';
-      String pincode = '';
-      String fullAddress = "${pos.latitude}, ${pos.longitude}";
 
-      try {
-        List<Placemark> placemarks = await placemarkFromCoordinates(
-          pos.latitude,
-          pos.longitude,
-        );
-
-        if (placemarks.isNotEmpty) {
-          final place = placemarks.first;
-
-          final subLocality = place.subLocality ?? '';
-          final locality = place.locality ?? '';
-          final street = place.street ?? '';
-          final name = place.name ?? '';
-          final stateName = place.administrativeArea ?? '';
-          final pincode = place.postalCode ?? '';
-
-          fullAddress = [
-            name,
-            street,
-            subLocality,
-            locality,
-            stateName,
-            pincode,
-          ].where((e) => e.isNotEmpty).join(', ');
-        }
-      } catch (_) {}
-
-      // ✅ PRESERVE / SET CATEGORY
-      state = state.copyWith(
-        city: city,
-        stateName: stateName,
-        pincode: pincode,
-        latitude: pos.latitude,
-        longitude: pos.longitude,
-        fullAddress: fullAddress,
-        category:
-            category ??
-            (state.category.isEmpty ? "Current Location" : state.category),
-      );
-
-      return await sendCurrentLocationToBackend();
-    } catch (e) {
-      return false;
-    }
-  }
 
   // -----------------------------
   // Send to backend
@@ -184,6 +125,7 @@ class AddressNotifier extends StateNotifier<AddressState> {
 
       debugPrint("location response: ${resp.body}");
 
+
       return resp.statusCode >= 200 && resp.statusCode < 300;
     } catch (e) {
       return false;
@@ -194,7 +136,35 @@ class AddressNotifier extends StateNotifier<AddressState> {
   // Send address to cart
   // -----------------------------
   // Update cart delivery address API
-  static Future<bool> updateDeliveryAddress({
+  // static Future<bool> updateDeliveryAddress({
+  //   required int cartId,
+  //   required int addressId,
+  // }) async {
+  //   try {
+  //     final body = {"addressId": addressId, "cartId": cartId};
+  //     final endpoint = "api/cart/delivery/$cartId/address/$addressId";
+  //
+  //     debugPrint("🔹 [UpdateDeliveryAddress] Sending request to: $endpoint");
+  //     debugPrint(
+  //       "🔹 [UpdateDeliveryAddress] Request body: ${jsonEncode(body)}",
+  //     );
+  //
+  //     final response = await ApiClient.put(endpoint, body, service: "food");
+  //
+  //     debugPrint(
+  //       "🔹 [UpdateDeliveryAddress] Status code: ${response.statusCode}",
+  //     );
+  //     debugPrint("🔹 [UpdateDeliveryAddress] Response body: ${response.body}");
+  //
+  //     return response.statusCode == 200;
+  //   } catch (e, st) {
+  //     debugPrint("❌ [UpdateDeliveryAddress] Error: $e");
+  //     debugPrint("❌ [UpdateDeliveryAddress] StackTrace: $st");
+  //     return false;
+  //   }
+  // }
+
+  static Future<String?> updateDeliveryAddress({
     required int cartId,
     required int addressId,
   }) async {
@@ -214,11 +184,20 @@ class AddressNotifier extends StateNotifier<AddressState> {
       );
       debugPrint("🔹 [UpdateDeliveryAddress] Response body: ${response.body}");
 
-      return response.statusCode == 200;
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return null; // success
+      } else {
+        return data["message"] ??
+            data["error"] ??
+            "Failed to update cart address";
+      }
     } catch (e, st) {
       debugPrint("❌ [UpdateDeliveryAddress] Error: $e");
       debugPrint("❌ [UpdateDeliveryAddress] StackTrace: $st");
-      return false;
+
+      return e.toString();
     }
   }
 

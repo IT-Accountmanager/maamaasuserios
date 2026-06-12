@@ -1,8 +1,11 @@
+import '../../Models/food/Restaurentscdhule.dart';
 import '../../Models/food/aboutus_model.dart';
+import '../../Models/food/seatingdetails.dart';
+import '../../Models/food/tablebooking.dart';
 import '../../Models/food/team_model.dart';
 import '../../Models/subscrptions/advertisement_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import '../../Models/food/table_confirmedlist_model.dart';
+import '../../Models/food/table_confirmedlist_model.dart' hide Seating;
 import '../../Models/food/restaurent_banner_model.dart';
 import '../../Models/food/table_waitinglist_model.dart';
 import '../../Models/subscrptions/coupon_model.dart';
@@ -49,6 +52,48 @@ class food_Authservice {
         return [];
       }
     } catch (e) {
+      return [];
+    }
+  }
+
+  static Future<List<RestaurantSchedule>> fetchRestaurantSchedules(
+    int vendorId,
+  ) async {
+    try {
+      final endpoint = 'api/timings/get/timings/$vendorId';
+
+      print("🚀 FETCHING SCHEDULES");
+
+      final response = await ApiClient.get(
+        endpoint,
+        service: "food",
+        requiresAuth: true,
+      );
+
+      print("📥 STATUS => ${response.statusCode}");
+      print("📦 BODY => ${response.body}");
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+
+        print("📊 TOTAL ITEMS => ${data.length}");
+
+        final schedules = data.map((e) {
+          print("✅ PARSING => $e");
+
+          return RestaurantSchedule.fromJson(e);
+        }).toList();
+
+        print("✅ FINAL SCHEDULES => ${schedules.length}");
+
+        return schedules;
+      }
+
+      return [];
+    } catch (e, s) {
+      print("❌ ERROR => $e");
+      print(s);
+
       return [];
     }
   }
@@ -112,10 +157,10 @@ class food_Authservice {
     }
   }
 
-  static Future<void> saveOrderId(int orderId) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('orderId', orderId);
-  }
+  // static Future<void> saveOrderId(int orderId) async {
+  //   SharedPreferences prefs = await SharedPreferences.getInstance();
+  //   await prefs.setInt('orderId', orderId);
+  // }
 
   static Future<Map<String, dynamic>?> fetchOrderById([int? orderId]) async {
     final endpoint = "api/orders/order/$orderId";
@@ -390,8 +435,11 @@ class food_Authservice {
 
       final TableCartModel cart = cartList.first;
 
+      // final matched = cart.cartItems
+      //     .where((item) => item.dishId == dishId)
+      //     .toList();
       final matched = cart.cartItems
-          .where((item) => item.dishId == dishId)
+          .where((item) => item.dishId == dishId && item.orderStatus == null)
           .toList();
 
       if (matched.isNotEmpty) {
@@ -421,8 +469,8 @@ class food_Authservice {
         for (final item in items) {
           // ✅ Actually print something
           final map = item as Map<String, dynamic>;
-          debugPrint('dish: ${map['dishName']}, shedule: ${map['shedule']}');
-          debugPrint("prinitingcartdata : ${response.body}");
+          // debugPrint('dish: ${map['dishName']}, shedule: ${map['shedule']}');
+          // debugPrint("prinitingcartdata : ${response.body}");
         }
 
         return CartModel.fromJson(cartJson);
@@ -453,6 +501,78 @@ class food_Authservice {
     }
   }
 
+  static Future<bool> deleteTableDineInCart() async {
+    final prefs = await SharedPreferences.getInstance();
+    final int userId = prefs.getInt("userId") ?? 0;
+    final endpoint = "api/cart/delete/tabledinein/cart?userId=$userId";
+    try {
+      final response = await ApiClient.delete(endpoint, service: "food");
+
+      debugPrint("🗑 Delete Cart Status: ${response.statusCode}");
+      debugPrint("🗑 Delete Cart Body: ${response.body}");
+
+      if (response.statusCode == 200) {
+        return true;
+      } else {
+        final data = jsonDecode(response.body);
+        throw Exception(data["message"] ?? "Failed to delete cart");
+      }
+    } catch (e) {
+      debugPrint("❌ Delete Cart Error: $e");
+      rethrow;
+    }
+  }
+
+  // static Future<bool> addToTableCart({
+  //   required int dishId,
+  //   required int quantity,
+  //   required int seatingId,
+  // }) async {
+  //   final prefs = await SharedPreferences.getInstance();
+  //   final int userId = prefs.getInt('userId') ?? 0;
+  //   final String customerId = prefs.getString("customerId") ?? '';
+  //
+  //   final endpoint =
+  //       "api/cart/add/table/cart/add-item?userId=$userId&seatingId=$seatingId&customerId=$customerId";
+  //   final body = {"dishId": dishId, "quantity": quantity};
+  //
+  //   try {
+  //     print("🟡 ADD TO TABLE CART START");
+  //     print("➡️ Endpoint: $endpoint");
+  //     print("➡️ Body: $body");
+  //     print("➡️ userId: $userId, seatingId: $seatingId");
+  //
+  //     final response = await ApiClient.post(endpoint, body, service: "food");
+  //
+  //     print("📥 STATUS CODE: ${response.statusCode}");
+  //     print("📥 RESPONSE BODY: ${response.body}");
+  //
+  //     if (response.statusCode != 200 && response.statusCode != 201) {
+  //       print("❌ API FAILED (Invalid status code)");
+  //       return false;
+  //     }
+  //
+  //     final data = jsonDecode(response.body);
+  //     print("✅ DECODED RESPONSE: $data");
+  //
+  //     final int? cartId = data['cartId'];
+  //
+  //     if (cartId != null) {
+  //       await prefs.setInt('cartId', cartId);
+  //       print("🟢 CART ID SAVED: $cartId");
+  //     } else {
+  //       print("⚠️ cartId NOT FOUND in response");
+  //     }
+  //
+  //     print("🟢 ADD TO CART SUCCESS");
+  //     return true;
+  //   } catch (e, stack) {
+  //     print("🔥 ERROR IN addToTableCart");
+  //     print("❌ Error: $e");
+  //     print("📍 StackTrace: $stack");
+  //     return false;
+  //   }
+  // }
   static Future<bool> addToTableCart({
     required int dishId,
     required int quantity,
@@ -464,13 +584,15 @@ class food_Authservice {
 
     final endpoint =
         "api/cart/add/table/cart/add-item?userId=$userId&seatingId=$seatingId&customerId=$customerId";
-    final body = {"dishId": dishId, "quantity": quantity};
+
+    final body = [
+      {"dishId": dishId, "quantity": quantity},
+    ];
 
     try {
       print("🟡 ADD TO TABLE CART START");
       print("➡️ Endpoint: $endpoint");
       print("➡️ Body: $body");
-      print("➡️ userId: $userId, seatingId: $seatingId");
 
       final response = await ApiClient.post(endpoint, body, service: "food");
 
@@ -478,28 +600,110 @@ class food_Authservice {
       print("📥 RESPONSE BODY: ${response.body}");
 
       if (response.statusCode != 200 && response.statusCode != 201) {
-        print("❌ API FAILED (Invalid status code)");
         return false;
       }
 
       final data = jsonDecode(response.body);
-      print("✅ DECODED RESPONSE: $data");
 
       final int? cartId = data['cartId'];
 
       if (cartId != null) {
         await prefs.setInt('cartId', cartId);
-        print("🟢 CART ID SAVED: $cartId");
-      } else {
-        print("⚠️ cartId NOT FOUND in response");
       }
 
-      print("🟢 ADD TO CART SUCCESS");
       return true;
     } catch (e, stack) {
-      print("🔥 ERROR IN addToTableCart");
       print("❌ Error: $e");
       print("📍 StackTrace: $stack");
+      return false;
+    }
+  }
+
+  static Future<bool> deleteCartItem({required int itemId}) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final userId = prefs.getInt('userId');
+      final endpoint = "api/cart/items/$itemId?userId=$userId";
+
+      debugPrint('🗑 DELETE CART ITEM START');
+      debugPrint('➡️ itemId: $itemId');
+      debugPrint('➡️ userId: $userId');
+
+      final response = await ApiClient.delete(endpoint, service: "food");
+
+      debugPrint('📥 DELETE STATUS: ${response.statusCode}');
+      debugPrint('📥 DELETE RESPONSE: ${response.body}');
+
+      if (response.statusCode == 200) {
+        debugPrint('✅ ITEM DELETE SUCCESS');
+        return true;
+      }
+
+      debugPrint('❌ ITEM DELETE FAILED');
+      return false;
+    } catch (e) {
+      debugPrint('❌ DELETE CART ERROR: $e');
+      return false;
+    }
+  }
+
+  static Future<bool> createTableRequest({
+    required int vendorId,
+    required int userId,
+    required int itemId,
+    required int seatingId,
+    required int cartId,
+    required String tableCode,
+    required String requestType,
+    required String reason,
+    required int removalQuantity,
+  }) async {
+    try {
+      print("========== CREATE TABLE REQUEST ==========");
+
+      final endpoint = "api/table-requests/create";
+
+      print("ENDPOINT => $endpoint");
+
+      final prefs = await SharedPreferences.getInstance();
+
+      final storedUserId = prefs.getInt('userId');
+
+      print("ARG USER ID => $userId");
+      print("PREF USER ID => $storedUserId");
+
+      final body = {
+        "vendorId": vendorId,
+        "userId": storedUserId ?? userId,
+        "itemId": itemId,
+        "tableBookingId": seatingId,
+        "cartId": cartId,
+        "tableCode": tableCode,
+        "requestType": requestType,
+        "reason": reason,
+        "removalQuantity": removalQuantity,
+      };
+
+      print("REQUEST BODY => $body");
+
+      final response = await ApiClient.post(endpoint, body, service: 'food');
+
+      print("STATUS CODE => ${response.statusCode}");
+      print("RESPONSE BODY => ${response.body}");
+
+      final success = response.statusCode == 200 || response.statusCode == 201;
+
+      print("REQUEST SUCCESS => $success");
+
+      print("==========================================");
+
+      return success;
+    } catch (e, stack) {
+      print("========== CREATE REQUEST ERROR ==========");
+      print("ERROR => $e");
+      print("STACK => $stack");
+      print("==========================================");
+
       return false;
     }
   }
@@ -531,31 +735,98 @@ class food_Authservice {
     } finally {}
   }
 
-  static Future<int> submitBooking({
+  static Future<List<int>> fetchSeatingCapacities(int vendorId) async {
+    final endpoint = "api/seatingdetails/get/seating-capacity/$vendorId";
+    try {
+      final response = await ApiClient.get(endpoint, service: "food");
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+
+        return data.map((e) => e as int).toList();
+      } else {
+        return [];
+      }
+    } catch (e) {
+      debugPrint("Fetch Capacity Error: $e");
+      return [];
+    }
+  }
+
+  /// ===============================
+  /// AUTH SERVICE
+  /// ===============================
+
+  static Future<List<SeatingDetails>> fetchVendorBookings({
+    required int vendorId,
+    required String date,
+  }) async {
+    try {
+      final endpoint =
+          "api/seatingdetails/vendor/$vendorId/vendor-bookings?date=$date";
+
+      final response = await ApiClient.get(endpoint, service: "food");
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+
+        return data.map((e) => SeatingDetails.fromJson(e)).toList();
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("fetchVendorBookings Error: $e");
+      return [];
+    }
+  }
+
+  static Future<List<Seating>> fetchAllTables({required int vendorId}) async {
+    try {
+      final endpoint = "api/seating/all/vendor/$vendorId";
+
+      final response = await ApiClient.get(endpoint, service: "food");
+
+      if (response.statusCode == 200) {
+        final List data = jsonDecode(response.body);
+
+        return data.map((e) => Seating.fromJson(e)).toList();
+      }
+
+      return [];
+    } catch (e) {
+      debugPrint("fetchVendorBookings Error: $e");
+      return [];
+    }
+  }
+
+  static Future<Map<String, dynamic>?> submitBooking({
     required int vendorId,
     required String guestName,
     required String phoneNumber,
     required String bookingDate,
     required String startTime,
     required int capacity,
+    // required int seatingId,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final int userId = prefs.getInt('userId') ?? 0;
 
     if (userId == 0) {
       debugPrint("❌ No userId provided");
-      return 0;
+      return null;
     }
 
-    final endpoint =
-        "api/seatingdetails/shedule/advance/booking/$userId/$vendorId";
+    final endpoint = "api/seatingdetails/shedule/advance/booking/$vendorId";
 
     final body = {
+      "userId": userId,
       "guestName": guestName,
       "phoneNumber": phoneNumber,
       "bookingDate": bookingDate,
       "startTime": startTime,
       "capacity": capacity,
+      "paymentEnable": false,
+      // "tableId": seatingId,
     };
 
     try {
@@ -566,54 +837,23 @@ class food_Authservice {
         "📥 Booking response: ${response.statusCode} ${response.body}",
       );
 
-      return response.statusCode; // ✅ IMPORTANT
+      dynamic responseData;
+
+      // ✅ Check if response is JSON
+      try {
+        responseData = jsonDecode(response.body);
+      } catch (e) {
+        // ✅ Plain text response
+        responseData = response.body;
+      }
+
+      return {"statusCode": response.statusCode, "data": responseData};
     } catch (e) {
       debugPrint("⚠️ Error submitting booking: $e");
-      return 0;
+      return null;
     }
   }
 
-  static Future<bool> bookNow({
-    required int vendorId,
-    required String guestName,
-    required String phoneNumber,
-    required int capacity,
-    int durationMinutes = 45,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final int userId = prefs.getInt('userId') ?? 0;
-    // debugPrint("🟠 [BOOK_API] Preparing booking request...");
-
-    if (userId == 0) {
-      // debugPrint("❌ [BOOK_API] No userId provided");
-      return false;
-    }
-
-    final endpoint =
-        "api/seatingdetails/booknow/$userId/$vendorId?capacity=$capacity&guestName=$guestName&phoneNumber=$phoneNumber";
-
-    try {
-      // debugPrint("📤 [BOOK_API] Sending POST to: $endpoint");
-
-      final response = await ApiClient.post(endpoint, {}, service: "food");
-
-      // debugPrint("📥 [BOOK_API] Response: ${response.statusCode} → ${response.body}");
-
-      final ok = response.statusCode == 200 || response.statusCode == 202;
-      // debugPrint(
-      //   ok
-      //       ? "✅ [BOOK_API] Booking succeeded"
-      //       : "⚠️ [BOOK_API] Booking failed with status ${response.statusCode}",
-      // );
-
-      return ok;
-    } catch (e) {
-      // debugPrint("🚨 [BOOK_API] Error submitting booking: $e");
-      return false;
-    }
-  }
-
-  //
   static Future<bool> addToFavorites(int dishId) async {
     final prefs = await SharedPreferences.getInstance();
     final int userId = prefs.getInt('userId') ?? 0;
@@ -671,6 +911,42 @@ class food_Authservice {
           return [WaitingItem.fromJson(body)];
         } else if (body is List) {
           return body.map((e) => WaitingItem.fromJson(e)).toList();
+        }
+      }
+
+      // debugPrint("❌ Failed to fetch waiting list: ${response.body}");
+      return [];
+    } catch (e) {
+      // debugPrint("⚠️ Error fetching waiting list: $e");
+      return [];
+    }
+  }
+
+  static Future<List<BookingModel>> getTableBookings() async {
+    final prefs = await SharedPreferences.getInstance();
+    final int userId = prefs.getInt('userId') ?? 0;
+    final String customerId = prefs.getString("customerId") ?? '';
+
+    if (userId == 0) {
+      return [];
+    }
+
+    final endpoint =
+        "api/seatingdetails/get/by/tabledetails?userId=$userId&customerId=$customerId";
+
+    try {
+      final response = await ApiClient.get(
+        endpoint,
+        service: "food",
+      ); // Using Services helper
+
+      if (response.statusCode == 200) {
+        final body = jsonDecode(response.body);
+
+        if (body is Map<String, dynamic>) {
+          return [BookingModel.fromJson(body)];
+        } else if (body is List) {
+          return body.map((e) => BookingModel.fromJson(e)).toList();
         }
       }
 
@@ -760,20 +1036,33 @@ class food_Authservice {
     final endpoint = "api/orders/feedback/$orderId";
 
     try {
-      final response = await ApiClient.put(endpoint, {
+      debugPrint("===== SUBMIT RATING API =====");
+      debugPrint("Endpoint: $endpoint");
+
+      final body = {
         "ratings": rating,
         "feedback": feedback,
         "ratingCategory": category,
         "ratedAt": DateTime.now().toIso8601String(),
-      }, service: 'food');
+      };
+
+      debugPrint("Request Body: $body");
+
+      final response = await ApiClient.put(endpoint, body, service: 'food');
+
+      debugPrint("Status Code: ${response.statusCode}");
+      debugPrint("Response Body: ${response.body}");
 
       if (response.statusCode == 200 || response.statusCode == 201) {
-        debugPrint("response:${response.body}");
+        debugPrint("Rating submitted successfully");
         return true;
       } else {
+        debugPrint("Rating submission failed");
         return false;
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      debugPrint("Submit Rating Error: $e");
+      debugPrint("StackTrace: $stackTrace");
       return false;
     }
   }
@@ -781,12 +1070,14 @@ class food_Authservice {
   static Future<List<ConfirmedList>> fetchConfirmedList() async {
     final prefs = await SharedPreferences.getInstance();
     final int userId = prefs.getInt('userId') ?? 0;
+    final String customerId = prefs.getString("customerId") ?? '';
 
     if (userId == 0) {
       return [];
     }
 
-    final endpoint = "api/seatingdetails/get/by/$userId";
+    final endpoint =
+        "api/seatingdetails/get/by/tabledetails?userId=$userId&customerId=$customerId";
 
     try {
       final response = await ApiClient.get(
@@ -815,12 +1106,17 @@ class food_Authservice {
     }
   }
 
-  static Future<bool> sendArrivalStatus(int seatingId) async {
+  static Future<bool> sendArrivalStatus(
+    int seatingId,
+    String arrivalStatus,
+  ) async {
     final endpoint = "api/seatingdetails/seating-details/$seatingId";
-    final body = {'arrivalStatus': 'ARRIVED'};
+
+    final body = {'arrivalStatus': arrivalStatus};
 
     debugPrint("🚀 [sendArrivalStatus] START ----------------------");
     debugPrint("📍 seatingId: $seatingId");
+    debugPrint("📌 arrivalStatus: $arrivalStatus");
     debugPrint("🌐 endpoint: $endpoint");
     debugPrint("📦 body: $body");
 
@@ -842,17 +1138,16 @@ class food_Authservice {
         return true;
       } else {
         debugPrint("⚠️ API FAILED with status: ${response.statusCode}");
-
-        // 🔥 Print backend error
         debugPrint("🧾 Error Response Body: ${response.body}");
-
         debugPrint("❌ [sendArrivalStatus] FAILED -------------------");
+
         return false;
       }
     } catch (e, stackTrace) {
       debugPrint("🔥 Exception in sendArrivalStatus: $e");
       debugPrint("🧵 StackTrace: $stackTrace");
       debugPrint("❌ [sendArrivalStatus] ERROR --------------------");
+
       return false;
     }
   }
@@ -866,9 +1161,9 @@ class food_Authservice {
     try {
       final response = await ApiClient.get(endpoint, service: "food");
 
-      debugPrint("📡 Fetch table cart URL: $endpoint");
-      debugPrint("📥 Response status: ${response.statusCode}");
-      debugPrint("📥 Response body: ${response.body}");
+      // debugPrint("📡 Fetch table cart URL: $endpoint");
+      // debugPrint("📥 Response status: ${response.statusCode}");
+      // debugPrint("📥 Response body: ${response.body}");
 
       if (response.statusCode == 200) {
         final List<dynamic> data = json.decode(response.body);
@@ -883,24 +1178,82 @@ class food_Authservice {
     }
   }
 
+  // static Future<bool> updateCartItemStatus({
+  //   required int itemId,
+  //   required String status,
+  //   String? note,
+  // }) async {
+  //   final prefs = await SharedPreferences.getInstance();
+  //   final cartId  = prefs.getInt('cartId');
+  //   // final endpoint = "api/cart/cartitem/status/$itemId?status=$status";
+  //   final endpoint = "api/cart/update/table/quantity/status/$cartId?itemId=$itemId&quantity=$quantity&status=CONFIRMED&note=$note";
+  //
+  //   try {
+  //     // Call PUT with just the endpoint
+  //     final response = await ApiClient.put(endpoint, {}, service: "food");
+  //
+  //     // debugPrint("🛠️ PUT Request URL: $endpoint");
+  //     // debugPrint("🔹 Response: ${response.statusCode} ${response.body}");
+  //
+  //     return response.statusCode == 200;
+  //   } catch (e) {
+  //     // debugPrint("❌ Error updating cart item status: $e");
+  //     return false;
+  //   }
+  // }
   static Future<bool> updateCartItemStatus({
     required int itemId,
+    required int quantity,
     required String status,
     String? note,
   }) async {
-    final endpoint = "api/cart/cartitem/status/$itemId?status=$status";
+    final prefs = await SharedPreferences.getInstance();
+    final cartId = prefs.getInt('cartId');
+
+    final endpoint =
+        "api/cart/update/table/quantity/status/$cartId"
+        "?itemId=$itemId"
+        "&quantity=$quantity"
+        "&status=$status"
+        "&note=${note ?? ''}";
 
     try {
-      // Call PUT with just the endpoint
       final response = await ApiClient.put(endpoint, {}, service: "food");
-
-      // debugPrint("🛠️ PUT Request URL: $endpoint");
-      // debugPrint("🔹 Response: ${response.statusCode} ${response.body}");
+      debugPrint(" response :${response.body}");
 
       return response.statusCode == 200;
     } catch (e) {
-      // debugPrint("❌ Error updating cart item status: $e");
       return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>> getBillingSettings(int vendorId) async {
+    try {
+      final endpoint = "api/billing/get/$vendorId";
+
+      print("Billing endpoint = $endpoint");
+
+      final response = await ApiClient.get(
+        endpoint,
+        service: "food",
+        requiresAuth: true,
+      );
+
+      print("Billing statusCode = ${response.statusCode}");
+      print("Billing body = ${response.body}");
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+
+        print("Decoded billingData = $data");
+
+        return data;
+      }
+
+      return {};
+    } catch (e) {
+      print("Billing API Exception = $e");
+      return {};
     }
   }
 

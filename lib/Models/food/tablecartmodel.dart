@@ -15,6 +15,9 @@ class TableCartModel {
   double? deliveryCharges; // ✅ nullable
   double cgst;
   double sgst;
+  num platformChargeGst;
+  num packingChargeGst;
+  num serviceChargeGst;
   String? couponCode;
   double? discountAmount;
   final int couponId;
@@ -37,6 +40,9 @@ class TableCartModel {
     this.deliveryCharges,
     required this.cgst,
     required this.sgst,
+    required this.packingChargeGst,
+    required this.platformChargeGst,
+    required this.serviceChargeGst,
     this.couponCode,
     this.discountAmount,
     required this.itemId,
@@ -61,6 +67,9 @@ class TableCartModel {
       packingTotal: (json['packingTotal'] ?? 0).toDouble(),
       serviceCharges: (json['serviceCharges'] ?? 0).toDouble(),
       deliveryCharges: json['deliveryCharges']?.toDouble(),
+      serviceChargeGst: (json['serviceChargeGst'] ?? 0).toDouble(),
+      packingChargeGst: (json['packingChargeGst'] ?? 0).toDouble(),
+      platformChargeGst: (json['platformChargeGst'] ?? 0).toDouble(),
       cgst: (json['cgst'] ?? 0).toDouble(),
       sgst: (json['sgst'] ?? 0).toDouble(),
       couponCode: json['couponCode'],
@@ -79,12 +88,15 @@ class CartItem {
   double gst;
   double packingCharges;
   int quantity;
+  int previousQuantity;
   String chefType;
   double totalPrice;
   String? note;
   String? orderStatus;
-  String? dishImage; // ✅ nullable
-  String? orderType; // ✅ nullable
+  String? dishImage;
+  String? orderType;
+
+  bool? available;
 
   CartItem.empty()
     : itemId = 0,
@@ -94,12 +106,14 @@ class CartItem {
       gst = 0.0,
       packingCharges = 0.0,
       quantity = 0,
+      previousQuantity = 0,
       chefType = '',
       totalPrice = 0.0,
       note = '',
       orderStatus = '',
       dishImage = '',
-      orderType = ''; // <-- ✅ initialize here
+      orderType = '',
+      available = true; // ✅ NEW
 
   CartItem({
     required this.itemId,
@@ -109,8 +123,10 @@ class CartItem {
     required this.gst,
     required this.packingCharges,
     required this.quantity,
+    required this.previousQuantity,
     required this.chefType,
     required this.totalPrice,
+    required this.available, // ✅ NEW
     this.note,
     this.orderStatus,
     this.dishImage,
@@ -121,17 +137,21 @@ class CartItem {
     return CartItem(
       itemId: json['itemId'] ?? 0,
       price: (json['price'] ?? 0).toDouble(),
-      dishName: json['dishName'] ?? '', // ✅ FIX
+      dishName: json['dishName'] ?? '',
       dishId: json['dishId'] ?? 0,
       gst: (json['gst'] ?? 0).toDouble(),
       packingCharges: (json['packingCharges'] ?? 0).toDouble(),
       quantity: json['quantity'] ?? 0,
-      chefType: json['chefType'] ?? '', // ✅ FIX
+      previousQuantity: json['previousQuantity'] ?? 0,
+      chefType: json['chefType'] ?? '',
       totalPrice: (json['totalPrice'] ?? 0).toDouble(),
+
+      available: json['available'] == null ? true : json['available'] as bool,
+
       note: json['note'],
       orderStatus: json['orderStatus'],
       dishImage: json['dishImage'],
-      orderType: json['orderType'], // nullable → OK
+      orderType: json['orderType'],
     );
   }
 
@@ -144,8 +164,12 @@ class CartItem {
       'gst': gst,
       'packingCharges': packingCharges,
       'quantity': quantity,
+      'previousQuantity': previousQuantity,
       'chefType': chefType,
       'totalPrice': totalPrice,
+
+      'available': available, // ✅ NEW
+
       'note': note,
       'orderStatus': orderStatus,
       'dishImage': dishImage,

@@ -15,28 +15,26 @@ class NetworkWrapper extends StatefulWidget {
 
 class _NetworkWrapperState extends State<NetworkWrapper> {
   bool _isConnected = true;
-
-  late StreamSubscription _subscription;
+  late StreamSubscription<List<ConnectivityResult>> _subscription;
 
   @override
   void initState() {
     super.initState();
+    _checkInitialConnection();
 
-    _checkConnection();
-
-    _subscription =
-        Connectivity().onConnectivityChanged.listen((result) {
-          setState(() {
-            _isConnected = result != ConnectivityResult.none;
-          });
-        });
+    _subscription = Connectivity().onConnectivityChanged.listen((results) {
+      _updateConnectionStatus(results);
+    });
   }
 
-  Future<void> _checkConnection() async {
-    final result = await Connectivity().checkConnectivity();
+  Future<void> _checkInitialConnection() async {
+    var results = await Connectivity().checkConnectivity();
+    _updateConnectionStatus(results);
+  }
 
+  void _updateConnectionStatus(List<ConnectivityResult> results) {
     setState(() {
-      _isConnected = result != ConnectivityResult.none;
+      _isConnected = !results.contains(ConnectivityResult.none);
     });
   }
 
@@ -48,8 +46,6 @@ class _NetworkWrapperState extends State<NetworkWrapper> {
 
   @override
   Widget build(BuildContext context) {
-    return _isConnected
-        ? widget.child
-        : const NoInternetScreen();
+    return _isConnected ? widget.child : const NoInternetScreen();
   }
 }

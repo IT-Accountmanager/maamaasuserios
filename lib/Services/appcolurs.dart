@@ -1,208 +1,153 @@
 import 'package:flutter/material.dart';
 
-/// Unified colour & style tokens for the entire app.
-/// All screen-specific colour classes have been merged here.
-/// Access via  AppColours.<token>  or the nested sub-classes below.
-class AppColoursall {
-  AppColoursall._();
+class AppColornew {
+  // =========================
+  // PRIMARY BRAND COLORS
+  // =========================
 
-  // ─────────────────────────────────────────────
-  //  SHARED NEUTRAL BASE (used across most screens)
-  // ─────────────────────────────────────────────
-  static const Color bg           = Color(0xFFF6F7FB);   // page background
-  static const Color surface      = Colors.white;         // card / sheet surface
-  static const Color border       = Color(0xFFE8ECF4);   // general border
-  static const Color divider      = Color(0xFFEEF0F5);   // divider lines
+  static const primaryOrange = Color(0xFFFF6B35);
+  static const primaryRed = Color(0xFFE23744);
+  static const primaryViolet = Color(0xFF6C63FF);
+  static const primaryIndigo = Color(0xFF4F46E5);
+  static const primaryBlue = Color(0xFF2563EB);
+  static const primaryGreen = Color(0xFF1B7A50);
 
-  // ─────────────────────────────────────────────
-  //  TEXT
-  // ─────────────────────────────────────────────
-  static const Color ink          = Color(0xFF111827);   // primary text
-  static const Color inkSub       = Color(0xFF374151);   // secondary body text
-  static const Color inkMuted     = Color(0xFF6B7280);   // muted / captions
-  static const Color inkLight     = Color(0xFFB0B8CC);   // placeholder / disabled
+  // =========================
+  // LIGHT VARIANTS
+  // =========================
 
-  // ─────────────────────────────────────────────
-  //  BRAND PRIMARIES
-  //  (pick the one that fits each screen – kept separate so they don't collide)
-  // ─────────────────────────────────────────────
+  static const orangeLight = Color(0xFFFBEAE0);
+  static const redLight = Color(0xFFFFECED);
+  static const violetLight = Color(0xFFEEEDFF);
+  static const indigoLight = Color(0xFFEEF2FF);
+  static const greenLight = Color(0xFFE8F5EE);
 
-  /// Indigo — profile, coupons, support-team screens
-  static const Color indigo       = Color(0xFF4F46E5);
-  static const Color indigoSoft   = Color(0xFFEEEDFD);
-  static const Color indigoLight  = Color(0xFFEEF2FF);
+  // =========================
+  // BACKGROUNDS
+  // =========================
 
-  /// Violet — cart, wallet, saved-addresses, OTP screens
-  static const Color violet       = Color(0xFF6C63FF);
-  static const Color violetDim    = Color(0x1A6C63FF);
-  static const Color violetSoft   = Color(0xFFEEEDFF);
+  static const bgPrimary = Color(0xFFF6F7FB);
+  static const bgSecondary = Color(0xFFF5F6FA);
+  static const bgTertiary = Color(0xFFF6F7F9);
+  static const bgLight = Color(0xFFF7F8FC);
+  static const bgSoft = Color(0xFFF8F9FA);
 
-  /// Blue — enquiry, sign-up screens
-  static const Color blue         = Color(0xFF2563EB);
-  static const Color blueSoft     = Color(0xFFEFF6FF);
-  static const Color blueDark     = Color(0xFF1A56DB);
-  static const Color blueLighter  = Color(0xFFEEF2FF);
+  static const surface = Color(0xFFFFFFFF);
+  static const card = Color(0xFFFFFFFF);
 
-  /// Orange / Red — restaurants, referral, invoice, food-order screens
-  static const Color orange       = Color(0xFFFF6B35);
-  static const Color orangeLight  = Color(0xFFFBEAE0);
-  static const Color orangeDark   = Color(0xFFC1501F);
-  static const Color brandRed     = Color(0xFFE23744);
-  static const Color brandRedSoft = Color(0xFFFFECED);
-  static const Color accentOrange = Color(0xFFFF5722);
+  // =========================
+  // TEXT COLORS
+  // =========================
 
-  /// Green — catVnd, food-order, enquiry, cat-orders screens
-  static const Color green        = Color(0xFF2ECC71);
-  static const Color emerald      = Color(0xFF10B981);
-  static const Color emeraldSoft  = Color(0xFFD1FAE5);
-  static const Color teal         = Color(0xFF16A34A);
-  static const Color tealSoft     = Color(0xFFF0FDF4);
-  static const Color deepGreen    = Color(0xFF1B7A50);
-  static const Color deepGreenSoft = Color(0xFFE8F5EE);
+  static const textPrimary = Color(0xFF111827);
+  static const textDark = Color(0xFF1A1A2E);
+  static const textBlack = Color(0xFF1C1C1C);
 
-  /// Dark navy — catVnd screen primary / text
-  static const Color navy         = Color(0xFF1A1A2E);
-  static const Color navySoft     = Color(0xFFEAF4EC);
+  static const textSecondary = Color(0xFF6B7280);
+  static const textMuted = Color(0xFF64748B);
+  static const textLight = Color(0xFFB0B8CC);
 
-  // ─────────────────────────────────────────────
-  //  SEMANTIC / STATUS
-  // ─────────────────────────────────────────────
-  static const Color danger       = Color(0xFFEF4444);
-  static const Color dangerSoft   = Color(0xFFFEF2F2);
-  static const Color dangerAlt    = Color(0xFFDC2626);   // slightly darker red
-  static const Color warning      = Color(0xFFF59E0B);   // amber
-  static const Color warningSoft  = Color(0xFFFFF8EC);
-  static const Color warningLight = Color(0xFFFFFBEB);
-  static const Color success      = Color(0xFF10B981);   // alias → emerald
-  static const Color successSoft  = Color(0xFFF0FDF4);
-  static const Color info         = Color(0xFF4F46E5);   // alias → indigo
-  static const Color infoSoft     = Color(0xFFEEF2FF);
+  // =========================
+  // BORDER / DIVIDER
+  // =========================
 
-  // ─────────────────────────────────────────────
-  //  TICKET / BOOKING STATUS
-  // ─────────────────────────────────────────────
-  static const Color statusOpen       = Color(0xFF10B981);  // emerald
-  static const Color statusProgress   = Color(0xFFF59E0B);  // amber
-  static const Color statusResolved   = Color(0xFF3B82F6);
-  static const Color statusResolvedDim= Color(0x153B82F6);
-  static const Color statusRejected   = Color(0xFFEF4444);
+  static const border = Color(0xFFE5E7EB);
+  static const borderLight = Color(0xFFE8ECF4);
+  static const divider = Color(0xFFECEFF6);
 
-  static const Color waiting          = Color(0xFFF59E0B);
-  static const Color waitingLight     = Color(0xFFFFFBEB);
-  static const Color confirmed        = Color(0xFF10B981);
-  static const Color confirmedLight   = Color(0xFFECFDF5);
-  static const Color completed        = Color(0xFF9CA3AF);
-  static const Color completedLight   = Color(0xFFF9FAFB);
-  static const Color delivered        = Color(0xFF6366F1);
+  // =========================
+  // STATUS COLORS
+  // =========================
 
-  // ─────────────────────────────────────────────
-  //  MISC ACCENT COLOURS
-  // ─────────────────────────────────────────────
-  static const Color accentGold   = Color(0xFFF4A830);
-  static const Color purple       = Color(0xFF8B5CF6);
-  static const Color nonVegRed    = Color(0xFFE74C3C);
-  static const Color vegGreen     = Color(0xFF2ECC71);    // alias → green
-  static const Color cashback     = Color(0xFFF59E0B);    // alias → warning
-  static const Color credit       = Color(0xFF10B981);    // alias → success
-  static const Color debit        = Color(0xFFEF4444);    // alias → danger
+  static const success = Color(0xFF10B981);
+  static const successLight = Color(0xFFD1FAE5);
 
-  // ─────────────────────────────────────────────
-  //  SURFACE VARIANTS
-  // ─────────────────────────────────────────────
-  static const Color surfaceAlt   = Color(0xFFF0F2F8);
-  static const Color surfaceWarm  = Color(0xFFFFF8F5);
-  static const Color cardShadow   = Color(0x0D000000);
-  static const Color bgLight      = Color(0xFFF8F9FA);    // catVnd page bg
+  static const warning = Color(0xFFF59E0B);
+  static const warningLight = Color(0xFFFFF8EC);
 
-  // ─────────────────────────────────────────────
-  //  RADIUS & SPACING CONSTANTS
-  // ─────────────────────────────────────────────
-  static const double radius      = 16.0;
-  static const double radiusSm    = 8.0;
-  static const double radiusMd    = 14.0;
+  static const error = Color(0xFFEF4444);
+  static const errorLight = Color(0xFFFEF2F2);
 
-  // ─────────────────────────────────────────────
-  //  SHARED BOX SHADOWS
-  // ─────────────────────────────────────────────
-  static List<BoxShadow> cardShadows = [
-    BoxShadow(
-      // ignore: deprecated_member_use
-      color: const Color(0xFF000000).withOpacity(0.05),
-      blurRadius: 12,
-      offset: const Offset(0, 2),
-    ),
-  ];
+  static const info = Color(0xFF3B82F6);
+  static const infoLight = Color(0xFFEFF6FF);
 
-  // ─────────────────────────────────────────────
-  //  SHARED TEXT STYLES
-  // ─────────────────────────────────────────────
-  static const TextStyle h1 = TextStyle(
+  // =========================
+  // FOOD CATEGORY COLORS
+  // =========================
+
+  static const vegGreen = Color(0xFF2ECC71);
+  static const nonVegRed = Color(0xFFE74C3C);
+
+  // =========================
+  // SPECIAL COLORS
+  // =========================
+
+  static const accentMint = Color(0xFF00C896);
+  static const accentGold = Color(0xFFF4A830);
+
+  static const transparent = Colors.transparent;
+  static const white = Colors.white;
+  static const black = Colors.black;
+
+  // =========================
+  // SHADOWS
+  // =========================
+
+  static const cardShadow = Color(0x0D000000);
+
+  // =========================
+  // RADIUS
+  // =========================
+
+  static const double radiusXs = 8.0;
+  static const double radiusSm = 12.0;
+  static const double radiusMd = 16.0;
+  static const double radiusLg = 24.0;
+
+  // =========================
+  // COMMON TEXT STYLES
+  // =========================
+
+  static const titleLarge = TextStyle(
     fontSize: 22,
     fontWeight: FontWeight.w700,
-    color: ink,
+    color: textPrimary,
     letterSpacing: -0.5,
   );
 
-  static const TextStyle h2 = TextStyle(
+  static const titleMedium = TextStyle(
     fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: ink,
+    color: textPrimary,
     letterSpacing: -0.2,
   );
 
-  static const TextStyle h2Sm = TextStyle(
+  static const titleSmall = TextStyle(
     fontSize: 15,
     fontWeight: FontWeight.w600,
-    color: ink,
-    letterSpacing: -0.2,
+    color: textPrimary,
   );
 
-  static const TextStyle titleLg = TextStyle(
-    fontSize: 15,
-    fontWeight: FontWeight.w700,
-    color: ink,
-    letterSpacing: -0.2,
-  );
-
-  static const TextStyle titleSm = TextStyle(
+  static const body = TextStyle(
     fontSize: 13,
-    fontWeight: FontWeight.w600,
-    color: ink,
-  );
-
-  static const TextStyle body = TextStyle(
-    fontSize: 13,
-    color: inkMuted,
+    color: textSecondary,
     height: 1.4,
   );
 
-  static const TextStyle bodyMd = TextStyle(
-    fontSize: 13,
-    color: inkMuted,
-    height: 1.4,
-  );
+  static const bodySmall = TextStyle(fontSize: 12, color: textMuted);
 
-  static const TextStyle bodyRelaxed = TextStyle(
-    fontSize: 13,
-    color: inkMuted,
-    height: 1.5,
-  );
-
-  static const TextStyle bodySm = TextStyle(
-    fontSize: 12,
-    color: inkLight,
-  );
-
-  static const TextStyle label = TextStyle(
+  static const label = TextStyle(
     fontSize: 11,
     fontWeight: FontWeight.w600,
-    color: inkMuted,
     letterSpacing: 0.5,
+    color: textSecondary,
   );
 
-  static const TextStyle labelTight = TextStyle(
-    fontSize: 11,
-    fontWeight: FontWeight.w600,
-    letterSpacing: 0.4,
-  );
+  // =========================
+  // COMMON SHADOWS
+  // =========================
+
+  static List<BoxShadow> softCardShadow = [
+    BoxShadow(color: Color(0x14000000), blurRadius: 12, offset: Offset(0, 2)),
+  ];
 }
