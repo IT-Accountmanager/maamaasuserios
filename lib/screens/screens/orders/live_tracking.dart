@@ -3091,6 +3091,7 @@ class _ModernDeliveryTrackingState extends State<ModernDeliveryTracking>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+
                 Text(
                   _delivery!.deliveryPartnerName,
                   style: const TextStyle(

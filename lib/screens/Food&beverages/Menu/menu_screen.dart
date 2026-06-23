@@ -1,11 +1,11 @@
 import 'package:maamaas/Services/Auth_service/guest_Authservice.dart';
-import '../../../Models/subscrptions/coupon_model.dart';
 import '../../../Services/App_color_service/app_colours.dart';
 import '../../../Services/Auth_service/food_authservice.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../widgets/widgets/food/favorite_button.dart';
 import '../../../Models/food/restaurent_banner_model.dart';
+import '../../../Models/subscrptions/coupon_model.dart';
 import '../../../Models/food/aboutus_model.dart';
 import '../../../Models/food/team_model.dart';
 import '../../skeleton/menu_skeleton.dart';
@@ -61,6 +61,7 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
   int selectedTabIndex = 0;
   int? selectedCategoryId;
   List<Dish> categories = [];
+  List<Dish> allDishes = [];
   // String orderType = "";
   String orderType = "DINE_IN";
   String searchQuery = "";
@@ -68,6 +69,9 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
   AboutUsModel? _aboutus;
   List<vendorteam> _team = [];
   Map<int, int> favoriteMap = {};
+  // bool _bannerLoaded = false;
+  // bool _menuLoaded = false;
+  bool _isInitialLoading = true;
 
   DishFilterType selectedFilter = DishFilterType.none;
 
@@ -149,17 +153,42 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
     super.dispose();
   }
 
+  // Future<void> _initializeScreen() async {
+  //   await _loadPrefs();
+  //   await Future.wait([
+  //     _loadBannerData(),
+  //     _loadMenu(),
+  //     _loadaboutus(),
+  //     _loadteam(),
+  //     _loadFavorites(),
+  //     _loadCoupons(),
+  //   ]);
+  //   if (mounted) _fadeController.forward();
+  // }
+
   Future<void> _initializeScreen() async {
-    await _loadPrefs();
-    await Future.wait([
-      _loadBannerData(),
-      _loadMenu(),
-      _loadaboutus(),
-      _loadteam(),
-      _loadFavorites(),
-      _loadCoupons(),
-    ]);
-    if (mounted) _fadeController.forward();
+    try {
+      setState(() {
+        _isInitialLoading = true;
+      });
+
+      await Future.wait([
+        _loadBannerData(),
+        _loadMenu(),
+        _loadaboutus(),
+        _loadteam(),
+        _loadFavorites(),
+        _loadCoupons(),
+      ]);
+    } catch (e) {
+      debugPrint("Initialization Error: $e");
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isInitialLoading = false;
+        });
+      }
+    }
   }
 
   Future<void> _loadCoupons() async {
@@ -189,15 +218,29 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
     }
   }
 
+  // Future<void> _loadBannerData() async {
+  //   try {
+  //     final banner = await Authservice().fetchVendorBanner(widget.vendorId);
+  //     if (mounted) {
+  //       setState(() {
+  //         _bannerItem = banner;
+  //       });
+  //     }
+  //   } catch (_) {}
+  // }
   Future<void> _loadBannerData() async {
     try {
       final banner = await Authservice().fetchVendorBanner(widget.vendorId);
-      if (mounted) {
-        setState(() {
-          _bannerItem = banner;
-        });
-      }
-    } catch (_) {}
+
+      if (!mounted) return;
+
+      setState(() {
+        _bannerItem = banner;
+        // _bannerLoaded = true;
+      });
+    } catch (_) {
+      // _bannerLoaded = true;
+    }
   }
 
   Future<void> _loadaboutus() async {
@@ -233,16 +276,21 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _onRefresh() async {
-    HapticFeedback.lightImpact();
-    await Future.delayed(const Duration(milliseconds: 500));
-    await _loadMenu();
+    await Future.wait([
+      _loadBannerData(),
+      _loadMenu(),
+      _loadFavorites(),
+      _loadCoupons(),
+    ]);
   }
 
   Future<void> _loadMenu() async {
     final menu = await Authservice.fetchMenu(widget.vendorId);
     if (!mounted) return;
     setState(() {
+      allDishes = menu.dishes;
       categories = menu.categories.where((c) => c.parentId == 0).toList();
+      // _menuLoaded = true;
 
       // Auto-select the category passed from Restaurants screen
       if (widget.initialCategoryName != null && categories.isNotEmpty) {
@@ -266,39 +314,75 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
   }
 
   @override
+  // Widget build(BuildContext context) {
+  //   if (_isInitialLoading) {
+  //     return MenuPageSkeleton();
+  //   }
+  //   return AnnotatedRegion<SystemUiOverlayStyle>(
+  //     value: SystemUiOverlayStyle.light,
+  //
+  //     child: Scaffold(
+  //       // backgroundColor: Colors.white,
+  //       backgroundColor: Colors.grey.shade50,
+  //       body: Stack(
+  //         children: [
+  //           FutureBuilder<void>(
+  //             future: _screenFuture,
+  //             builder: (context, snapshot) {
+  //               if (snapshot.connectionState == ConnectionState.waiting ||
+  //                   categories.isEmpty ||
+  //                   _bannerItem == null) {
+  //                 return const MenuPageSkeleton();
+  //               }
+  //               // if (!_bannerLoaded || !_menuLoaded) {
+  //               //   return const MenuPageSkeleton();
+  //               // }
+  //               if (snapshot.hasError) {
+  //                 return _buildFullError();
+  //               }
+  //               return FadeTransition(
+  //                 opacity: _fadeAnim,
+  //                 child: _buildMainScreen(),
+  //               );
+  //             },
+  //           ),
+  //
+  //           // Floating cart bars
+  //           if (showMenuTab)
+  //             Positioned(
+  //               left: 16,
+  //               right: 16,
+  //               bottom: 16,
+  //               child: const food_Cart_count(),
+  //             ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
+  @override
   Widget build(BuildContext context) {
+    if (_isInitialLoading) {
+      return const MenuPageSkeleton();
+    }
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        // backgroundColor: Colors.white,
         backgroundColor: Colors.grey.shade50,
         body: Stack(
           children: [
-            FutureBuilder<void>(
-              future: _screenFuture,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting ||
-                    categories.isEmpty ||
-                    _bannerItem == null) {
-                  return const MenuSkeletonScreen();
-                }
-                if (snapshot.hasError) {
-                  return _buildFullError();
-                }
-                return FadeTransition(
-                  opacity: _fadeAnim,
-                  child: _buildMainScreen(),
-                );
-              },
+            FadeTransition(
+              opacity: _fadeAnim,
+              child: _buildMainScreen(),
             ),
 
-            // Floating cart bars
             if (showMenuTab)
-              Positioned(
+              const Positioned(
                 left: 16,
                 right: 16,
                 bottom: 16,
-                child: const food_Cart_count(),
+                child: food_Cart_count(),
               ),
           ],
         ),
@@ -408,8 +492,13 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
                 showTableTab: !showMenuTab,
                 vendorId: widget.vendorId,
                 selectedCategoryId: selectedCategoryId,
-                onCategorySelected: (id) =>
-                    setState(() => selectedCategoryId = id),
+                // onCategorySelected: (id) => {
+                //     print("Selected Category: $id");
+                //     setState(() => selectedCategoryId = id),}
+                onCategorySelected: (id) {
+                  print("Selected Category: $id");
+                  setState(() => selectedCategoryId = id);
+                },
               ),
             ),
           ),
@@ -575,6 +664,7 @@ class _MenuScreenState extends State<MenuScreen> with TickerProviderStateMixin {
             child: Padding(
               padding: EdgeInsets.only(bottom: 100.h),
               child: MenuTabContent(
+                dishes: allDishes,
                 selectedFilter: selectedFilter,
                 isVeg: isVeg,
                 vendorId: widget.vendorId,
@@ -1486,6 +1576,7 @@ class _DiscountFilterBar extends StatelessWidget {
 // MenuTabContent
 // ─────────────────────────────────────────────────────────────────────────────
 class MenuTabContent extends StatefulWidget {
+  final List<Dish> dishes;
   final bool? isVeg;
   final Widget Function(Dish dish) cartButton;
   final bool Function(Dish) isOutOfStock;
@@ -1500,6 +1591,7 @@ class MenuTabContent extends StatefulWidget {
 
   const MenuTabContent({
     super.key,
+    required this.dishes,
     required this.isVeg,
     required this.cartButton,
     required this.isOutOfStock,
@@ -1521,6 +1613,7 @@ class _MenuTabContentState extends State<MenuTabContent> {
   @override
   Widget build(BuildContext context) {
     return DishGridTab(
+      dishes: widget.dishes,
       selectedFilter: widget.selectedFilter,
       parentId: widget.selectedCategoryId,
       vendorId: widget.vendorId,
@@ -1545,6 +1638,7 @@ class _MenuTabContentState extends State<MenuTabContent> {
 // DishGridTab
 // ─────────────────────────────────────────────────────────────────────────────
 class DishGridTab extends StatefulWidget {
+  final List<Dish> dishes;
   final int? parentId;
   final int vendorId;
   final String? filterTag;
@@ -1556,6 +1650,7 @@ class DishGridTab extends StatefulWidget {
 
   const DishGridTab({
     super.key,
+    required this.dishes,
     this.parentId,
     required this.vendorId,
     required this.filterTag,
@@ -1572,64 +1667,69 @@ class DishGridTab extends StatefulWidget {
 }
 
 class _DishGridTabState extends State<DishGridTab> {
-  bool _isLoading = true;
-  List<Dish> _allDishes = [];
+  // bool _isLoading = true;
+  // List<Dish> _allDishes = [];
   String? _errorMessage;
+  //
+  // @override
+  // void initState() {
+  //   super.initState();
+  //   _loadMenu();
+  // }
+  //
+  // @override
+  // void didUpdateWidget(DishGridTab old) {
+  //   super.didUpdateWidget(old);
+  //   if (widget.parentId != old.parentId || widget.filterTag != old.filterTag) {
+  //     _loadMenu();
+  //   }
+  // }
 
-  @override
-  void initState() {
-    super.initState();
-    _loadMenu();
-  }
-
-  @override
-  void didUpdateWidget(DishGridTab old) {
-    super.didUpdateWidget(old);
-    if (widget.parentId != old.parentId || widget.filterTag != old.filterTag) {
-      _loadMenu();
-    }
-  }
-
-  Future<void> _loadMenu() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-    final menu = await Authservice.fetchMenu(widget.vendorId);
-    if (!mounted) return;
-
-    if (menu.hasError) {
-      setState(() {
-        _isLoading = false;
-        _errorMessage = menu.errorMessage ?? 'Something went wrong.';
-      });
-      return;
-    }
-
-    final dishes = (widget.parentId != null && widget.parentId! > 0)
-        ? menu.dishes.where((d) => d.parentId == widget.parentId).toList()
-        : menu.dishes;
-    for (var dish in dishes) {
-      if (dish.dishImage != null && dish.dishImage!.isNotEmpty) {
-        precacheImage(NetworkImage(dish.dishImage!), context);
-      }
-    }
-
-    setState(() {
-      _allDishes = dishes;
-      _isLoading = false;
-    });
-  }
+  // Future<void> _loadMenu() async {
+  //   setState(() {
+  //     _isLoading = true;
+  //     _errorMessage = null;
+  //   });
+  //   final menu = await Authservice.fetchMenu(widget.vendorId);
+  //   if (!mounted) return;
+  //
+  //   if (menu.hasError) {
+  //     setState(() {
+  //       _isLoading = false;
+  //       _errorMessage = menu.errorMessage ?? 'Something went wrong.';
+  //     });
+  //     return;
+  //   }
+  //
+  //   final dishes = (widget.parentId != null && widget.parentId! > 0)
+  //       ? menu.dishes.where((d) => d.parentId == widget.parentId).toList()
+  //       : menu.dishes;
+  //   for (var dish in dishes) {
+  //     if (dish.dishImage != null && dish.dishImage!.isNotEmpty) {
+  //       precacheImage(NetworkImage(dish.dishImage!), context);
+  //     }
+  //   }
+  //
+  //   setState(() {
+  //     _allDishes = dishes;
+  //     _isLoading = false;
+  //   });
+  // }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading || _allDishes.isEmpty) {
-      return const MenuSkeletonScreen();
-    }
-    if (_errorMessage != null) return _buildError();
+    // if (_isLoading || _allDishes.isEmpty) {
+    //   return const MenuSkeletonScreen();x
+    // }
+    // if (_errorMessage != null) return _buildError();
+    final categoryFiltered = widget.parentId != null && widget.parentId! > 0
+        ? widget.dishes.where((d) => d.parentId == widget.parentId).toList()
+        : widget.dishes;
 
-    final filtered = _allDishes.where((dish) {
+    // final filtered = _allDishes.where((dish) {
+    final filtered = categoryFiltered.where((dish) {
       bool discountMatch = true;
+      print("DishGrid parentId = ${widget.parentId}");
 
       switch (widget.selectedFilter) {
         case DishFilterType.discount10:
@@ -1753,9 +1853,24 @@ class _DishGridTabState extends State<DishGridTab> {
         color: Colors.white,
         width: double.infinity,
         height: double.infinity,
+        // child: Image.network(
+        //   url,
+        //   fit: BoxFit.contain,
+        //   errorBuilder: (_, __, ___) => _imagePlaceholder(),
+        // ),
         child: Image.network(
           url,
           fit: BoxFit.contain,
+          loadingBuilder: (_, child, progress) {
+            if (progress == null) return child;
+
+            return Container(
+              color: Colors.grey.shade100,
+              child: const Center(
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            );
+          },
           errorBuilder: (_, __, ___) => _imagePlaceholder(),
         ),
       );
@@ -2760,8 +2875,7 @@ class _CouponCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isHappy =
-        coupon.startTime != null && coupon.endTime != null;
+    final isHappy = coupon.startTime != null && coupon.endTime != null;
 
     final discount = _discountText(coupon);
 
@@ -2770,16 +2884,13 @@ class _CouponCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: Colors.grey.shade200,
-        ),
+        border: Border.all(color: Colors.grey.shade200),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             /// Discount Badge
             Row(
               children: [
@@ -2794,10 +2905,7 @@ class _CouponCard extends StatelessWidget {
                   ),
                 ),
 
-                _DiscountPill(
-                  text: discount,
-                  isHappy: isHappy,
-                ),
+                _DiscountPill(text: discount, isHappy: isHappy),
               ],
             ),
 
@@ -2812,7 +2920,6 @@ class _CouponCard extends StatelessWidget {
             //       color: Colors.grey.shade700,
             //     ),
             //   ),
-
             const SizedBox(height: 12),
 
             /// Details
@@ -2824,7 +2931,6 @@ class _CouponCard extends StatelessWidget {
               ),
               child: Column(
                 children: [
-
                   _detailRow(
                     Icons.shopping_cart_outlined,
                     "Minimum Order",
@@ -2837,7 +2943,6 @@ class _CouponCard extends StatelessWidget {
                   //     "Maximum Discount",
                   //     "₹${coupon.maximumDiscountAmount!.toInt()}",
                   //   ),
-
                   _detailRow(
                     Icons.local_offer_outlined,
                     "Offer Type",
@@ -2904,11 +3009,7 @@ class _CouponCard extends StatelessWidget {
     );
   }
 
-  Widget _detailRow(
-      IconData icon,
-      String title,
-      String value,
-      ) {
+  Widget _detailRow(IconData icon, String title, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
@@ -2918,18 +3019,12 @@ class _CouponCard extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: const TextStyle(
-                fontSize: 13,
-                color: Colors.black54,
-              ),
+              style: const TextStyle(fontSize: 13, color: Colors.black54),
             ),
           ),
           Text(
             value,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
         ],
       ),
