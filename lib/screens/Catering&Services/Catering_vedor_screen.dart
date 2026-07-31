@@ -36,8 +36,8 @@ class catvndscreen {
 
 class CateringVendorScreen extends StatefulWidget {
   final int vendorId;
-
-  const CateringVendorScreen({super.key, required this.vendorId});
+  final bool? restaurantStatus;
+  const CateringVendorScreen({super.key, required this.vendorId,this.restaurantStatus,});
 
   @override
   State<CateringVendorScreen> createState() => _CateringVendorScreenState();
@@ -247,6 +247,7 @@ class _CateringVendorScreenState extends State<CateringVendorScreen>
             flexibleSpace: FlexibleSpaceBar(
               collapseMode: CollapseMode.parallax,
               background: BannerSection(
+                restaurentstatus:widget.restaurantStatus?? true,
                 bannerItem: _bannerItem,
                 aboutus: _aboutus,
                 team: _team,
@@ -267,18 +268,6 @@ class _CateringVendorScreenState extends State<CateringVendorScreen>
 
           // ── Expandable banner content (about / gallery) ──
           SliverToBoxAdapter(child: _buildBannerContent()),
-
-          // ── Sticky filter bar ──
-          // SliverPersistentHeader(
-          //   pinned: true,
-          //   delegate: _StickyFilterDelegate(
-          //     child: _CateringFilterBar(
-          //       isVeg: isVeg ?? false,
-          //       onToggle: (v) => setState(() => isVeg = v),
-          //       onSearch: (v) => setState(() => searchQuery = v),
-          //     ),
-          //   ),
-          // ),
 
           // ── Package list ──
           SliverToBoxAdapter(

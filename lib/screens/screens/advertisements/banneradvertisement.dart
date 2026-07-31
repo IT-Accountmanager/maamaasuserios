@@ -1,8 +1,9 @@
+import 'package:custom_cached_image/custom_cached_image.dart';
+
 import '../../../Models/promotions_model/promotions_model.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
-
 import '../../../Services/Auth_service/food_authservice.dart';
 import '../../Food&beverages/Menu/menu_screen.dart';
 
@@ -143,9 +144,9 @@ class _BannerAdvertisementState extends State<BannerAdvertisement> {
     }
 
     final ad = widget.ads[currentIndex];
-    debugPrint(
-      "Ad ${ad.campaignId} CTA: ${ad.callToAction} Raw: ${callToActionValues.reverse[ad.callToAction]}",
-    );
+    // debugPrint(
+    //   "Ad ${ad.campaignId} CTA: ${ad.callToAction} Raw: ${callToActionValues.reverse[ad.callToAction]}",
+    // );
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -154,11 +155,11 @@ class _BannerAdvertisementState extends State<BannerAdvertisement> {
           return;
         }
         final ordertype = "DINE_IN";
-
-        debugPrint("✅ ORDER_NOW matched");
+        //
+        //         debugPrint("✅ ORDER_NOW matched");
 
         final result = await food_Authservice.createCart(ordertype);
-        debugPrint("✅ Cart created: $result");
+        //         debugPrint("✅ Cart created: $result");
 
         if (!mounted) return;
 
@@ -216,7 +217,8 @@ class _BannerAdvertisementState extends State<BannerAdvertisement> {
       return SizedBox.expand(
         key: ValueKey(ad.imageUrl ?? "video"),
         child: FittedBox(
-          fit: BoxFit.cover,
+          // fit: BoxFit.cover,
+          fit: BoxFit.fill,
           child: SizedBox(
             width: controller.value.size.width,
             height: controller.value.size.height,
@@ -236,20 +238,31 @@ class _BannerAdvertisementState extends State<BannerAdvertisement> {
       );
     }
 
+    // return SizedBox.expand(
+    //   key: ValueKey(imageUrl),
+    //   child: Image.network(
+    //     imageUrl,
+    //     fit: BoxFit.cover,
+    //
+    //     loadingBuilder: (context, child, progress) {
+    //       if (progress == null) return child;
+    //       return const Center(child: CircularProgressIndicator());
+    //     },
+    //
+    //     errorBuilder: (context, error, stackTrace) {
+    //       return const Center(child: Icon(Icons.broken_image));
+    //     },
+    //   ),
+    // );
     return SizedBox.expand(
       key: ValueKey(imageUrl),
-      child: Image.network(
-        imageUrl,
-        fit: BoxFit.cover,
-
-        loadingBuilder: (context, child, progress) {
-          if (progress == null) return child;
-          return const Center(child: CircularProgressIndicator());
-        },
-
-        errorBuilder: (context, error, stackTrace) {
-          return const Center(child: Icon(Icons.broken_image));
-        },
+      child: CustomCachedImage(
+        imageUrl: imageUrl,
+        fit: BoxFit.fill,
+        width: double.infinity,
+        height: double.infinity,
+        borderRadius: 0,
+        isProfile: false,
       ),
     );
   }

@@ -34,7 +34,7 @@ Future<void> initDeepLinks() async {
     }
 
     appLinks.uriLinkStream.listen(
-      (uri) async {
+          (uri) async {
         await _handleDeepLink(uri);
       },
       onError: (e) {
@@ -76,7 +76,7 @@ Future<void> _handleDeepLink(Uri uri) async {
 }
 
 final RouteObserver<ModalRoute<void>> routeObserver =
-    RouteObserver<ModalRoute<void>>();
+RouteObserver<ModalRoute<void>>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -141,7 +141,7 @@ Future<void> main() async {
   //   ),
   // );
   runZonedGuarded(
-    () {
+        () {
       runApp(
         ProviderScope(
           overrides: [userIdProvider.overrideWithValue(userId)],
@@ -149,7 +149,7 @@ Future<void> main() async {
         ),
       );
     },
-    (error, stack) {
+        (error, stack) {
       FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
     },
   );

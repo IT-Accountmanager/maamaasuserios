@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:maamaas/Services/Auth_service/food_authservice.dart';
 import 'package:maamaas/Services/scaffoldmessenger/messenger.dart';
@@ -134,7 +133,7 @@ class _FavoriteButtonState extends State<FavoriteButton> {
           : Icon(
               isLiked ? Icons.favorite : Icons.favorite_border,
               color: isLiked ? Colors.red : Colors.grey,
-              size: 18,
+              size: 25,
             ),
     );
   }

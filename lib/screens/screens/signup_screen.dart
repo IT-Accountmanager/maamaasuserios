@@ -53,11 +53,10 @@ class _SignupState extends State<Signup> {
   void initState() {
     super.initState();
     _prefillReferralCode();
+    debugPrint("REAL SIGNUP SCREEN OPENED");
+    debugPrint("Signup referralCode = ${widget.referralCode}");
   }
 
-  /// Fills the referral field in priority order:
-  ///   1. widget.referralCode (passed directly by navigator)
-  ///   2. SharedPreferences (saved by install-referrer or cold-start deep link)
   Future<void> _prefillReferralCode() async {
     String? code = widget.referralCode;
 

@@ -27,12 +27,11 @@ class _NotificationScreenState extends State<NotificationScreen> {
     setState(() => isLoading = true);
 
     final data = await NotificationService.fetchNotifications();
-    if(mounted) {
-      setState(() {
+
+    setState(() {
       notifications = data;
       isLoading = false;
     });
-    }
   }
 
   Future<void> markAllAsRead() async {
